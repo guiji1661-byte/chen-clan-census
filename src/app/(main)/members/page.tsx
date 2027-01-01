@@ -114,9 +114,13 @@ function MembersPageContent() {
   const searchParams = useSearchParams();
   const isDesktop = useMediaQuery('(min-width: 1024px)');
 
+  const initialCity = searchParams.get('city') || '';
+  const initialScope = searchParams.get('scope') || '';
+
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [debouncedSearch, setDebouncedSearch] = useState(search);
-  const [city, setCity] = useState(searchParams.get('city') || '');
+  const [city, setCity] = useState(initialCity);
+  const [scope, setScope] = useState(initialScope);
   const [status, setStatus] = useState(searchParams.get('status') || '');
   const [special, setSpecial] = useState(searchParams.get('special') || '');
   const [listSort, setListSort] = useState(searchParams.get('sort') || 'default');
@@ -126,6 +130,7 @@ function MembersPageContent() {
   const [cities, setCities] = useState<CityInfo[]>([]);
   const [citySortMode, setCitySortMode] = useState<CitySortMode>('count');
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
+  const [userLoaded, setUserLoaded] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -145,9 +150,20 @@ function MembersPageContent() {
   useEffect(() => {
     fetch('/api/me')
       .then((r) => r.json())
-      .then((data: { user: UserInfo }) => setUserInfo(data.user))
-      .catch(() => {});
-  }, []);
+      .then((data: { user: UserInfo }) => {
+        const u = data.user;
+        setUserInfo(u);
+        if (
+          (u?.role === 'VOLUNTEER' || u?.role === 'MANAGER') &&
+          !initialCity &&
+          !initialScope
+        ) {
+          setScope('assigned');
+        }
+      })
+      .catch(() => {})
+      .finally(() => setUserLoaded(true));
+  }, [initialCity, initialScope]);
 
   const isEditor = userInfo?.role === 'EDITOR';
   const isRestrictedRole = userInfo?.role === 'MANAGER' || userInfo?.role === 'VOLUNTEER';
@@ -157,11 +173,13 @@ function MembersPageContent() {
   const pageLimit = isEditor ? 50 : 20;
 
   const fetchMembers = useCallback(async () => {
+    if (!userLoaded) return;
     setLoading(true);
     try {
       const params = new URLSearchParams();
       if (debouncedSearch) params.set('search', debouncedSearch);
       if (city) params.set('city', city);
+      else if (scope === 'assigned') params.set('scope', 'assigned');
       if (status) params.set('status', status);
       if (special) params.set('special', special);
       if (listSort && listSort !== 'default') params.set('sort', listSort);
@@ -178,7 +196,7 @@ function MembersPageContent() {
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch, city, status, special, listSort, page, pageLimit]);
+  }, [userLoaded, debouncedSearch, city, scope, status, special, listSort, page, pageLimit]);
 
   const fetchCities = useCallback(() => {
     fetch('/api/members/cities')
@@ -221,6 +239,7 @@ function MembersPageContent() {
 
   const printParams = new URLSearchParams();
   if (city) printParams.set('city', city);
+  else if (scope === 'assigned') printParams.set('scope', 'assigned');
   if (status) printParams.set('status', status);
   const printHref = `/print${printParams.toString() ? `?${printParams.toString()}` : ''}`;
 
@@ -272,9 +291,22 @@ function MembersPageContent() {
         <select
           className={styles.filterSelect}
           aria-label="篩選縣市"
-          value={city}
-          onChange={(e) => { setCity(e.target.value); setPage(1); }}
+          value={city || (scope === 'assigned' ? '__ASSIGNED__' : '')}
+          onChange={(e) => {
+            const val = e.target.value;
+            if (val === '__ASSIGNED__') {
+              setCity('');
+              setScope('assigned');
+            } else {
+              setCity(val);
+              setScope('');
+            }
+            setPage(1);
+          }}
         >
+          {isRestrictedRole && (
+            <option value="__ASSIGNED__">我負責的縣市</option>
+          )}
           <option value="">全部縣市</option>
           {sortedCities.map((c) => (
             <option key={c.name} value={c.name}>{c.name}（{c.count}）</option>

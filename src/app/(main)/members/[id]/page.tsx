@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import QRCode from 'qrcode';
-import { ArrowLeft, Phone, MapPin, Save, Trash2, Check, Lock, QrCode, Copy, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Phone, MapPin, Save, Trash2, Check, Lock, QrCode, Copy, ExternalLink, RotateCcw, Undo2 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import type { PermissionMap } from '@/lib/auth/permissions';
 import styles from './page.module.css';
@@ -17,6 +17,17 @@ const SURVEY_STATUSES = [
   { value: 'MOVED', label: '已遷移', cssClass: 'statusMOVED' },
   { value: 'DECEASED', label: '已故', cssClass: 'statusDECEASED' },
 ] as const;
+
+const ALL_STATUS_LABELS: Record<string, string> = {
+  PENDING: '待普查',
+  CONFIRMED: '地址正確',
+  UPDATED: '資料已更新',
+  NOT_FOUND: '查無此人',
+  WRONG_ADDRESS: '地址有誤',
+  MOVED: '已遷移',
+  DECEASED: '已故',
+  NEW: '新增',
+};
 
 const RELATION_SUGGESTIONS = [
   '長子', '次子', '三子', '長女', '次女', '女兒', '配偶', '媳婦', '孫子', '孫女', '兄弟', '姊妹', '晚輩代表',
@@ -530,7 +541,16 @@ export default function MemberDetailPage() {
 
       {/* Survey Section */}
       <div className={styles.section}>
-        <h2 className={styles.sectionTitle}>普查狀態</h2>
+        <div className={styles.surveyHeaderRow}>
+          <h2 className={styles.sectionTitle} style={{ marginBottom: 0, paddingBottom: 0, borderBottom: 'none' }}>
+            普查狀態
+          </h2>
+          <span className={styles.currentStatusBadge}>
+            已儲存：{ALL_STATUS_LABELS[member.surveyStatus] || member.surveyStatus}
+          </span>
+        </div>
+        <div className={styles.surveyDivider} />
+
         <div className={styles.statusButtons}>
           {SURVEY_STATUSES.map((s) => {
             const isSelected = surveyStatus === s.value;
@@ -554,6 +574,39 @@ export default function MemberDetailPage() {
             );
           })}
         </div>
+
+        {canEdit && (surveyStatus !== member.surveyStatus || member.surveyStatus !== 'PENDING') && (
+          <div className={styles.restoreRow}>
+            {surveyStatus !== member.surveyStatus && (
+              <button
+                type="button"
+                className={styles.restoreBtn}
+                onClick={() => {
+                  setSurveyStatus(member.surveyStatus);
+                  setSurveyNote(member.surveyNote || '');
+                }}
+              >
+                <Undo2 size={16} aria-hidden="true" />
+                恢復原狀態（{ALL_STATUS_LABELS[member.surveyStatus] || member.surveyStatus}）
+              </button>
+            )}
+            {(surveyStatus !== 'PENDING' || member.surveyStatus !== 'PENDING') && surveyStatus !== 'PENDING' && (
+              <button
+                type="button"
+                className={styles.resetPendingBtn}
+                onClick={() => setSurveyStatus('PENDING')}
+              >
+                <RotateCcw size={16} aria-hidden="true" />
+                重設為「待普查」
+              </button>
+            )}
+            {surveyStatus !== member.surveyStatus && (
+              <span className={styles.unsavedHint}>
+                已變更為「{ALL_STATUS_LABELS[surveyStatus] || surveyStatus}」，請點下方「儲存」生效
+              </span>
+            )}
+          </div>
+        )}
 
         <div className={styles.field} style={{ marginTop: 'var(--spacing-md)' }}>
           <label className={styles.fieldLabel}>普查備註</label>

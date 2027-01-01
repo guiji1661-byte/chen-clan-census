@@ -360,13 +360,29 @@ async function ManagerDashboard({
       </div>
 
       <div className={styles.section}>
-        <h2 className={styles.sectionTitle}>可編修縣市</h2>
+        <h2 className={styles.sectionTitle}>可編修縣市與列印</h2>
         <p className={styles.emptyState} style={{ textAlign: 'left', padding: 'var(--spacing-sm) 0' }}>
           {data.editableLabels.length > 0
             ? data.editableLabels.join('、')
             : '尚未設定（請聯繫系統管理員）'}
           （其他縣市名單仍可於「名單」頁檢視，但為唯讀）
         </p>
+        {data.editableLabels.length > 0 && (
+          <div className={styles.quickActions}>
+            <Link href="/members?scope=assigned" className={styles.quickActionBtn}>
+              <strong>查看負責縣市名單</strong>
+              <span>{data.totalMembers.toLocaleString()} 筆</span>
+            </Link>
+            <Link href="/print?scope=assigned&mode=route" className={styles.quickActionBtn}>
+              <strong>列印紙本訪查名單</strong>
+              <span>依區里門牌排序</span>
+            </Link>
+            <Link href="/print?scope=assigned" className={styles.quickActionBtn}>
+              <strong>列印郵寄地址標籤</strong>
+              <span>WL-9226（26 格）</span>
+            </Link>
+          </div>
+        )}
       </div>
 
       <div className={styles.section}>
@@ -421,7 +437,7 @@ async function VolunteerDashboard({
       </div>
 
       <div className={styles.section}>
-        <h2 className={styles.sectionTitle}>權限與所屬總幹事</h2>
+        <h2 className={styles.sectionTitle}>負責縣市與列印</h2>
         <p className={styles.emptyState} style={{ textAlign: 'left', padding: 'var(--spacing-sm) 0' }}>
           所屬普查總幹事：{data.managerName || '未指定'}
           <br />
@@ -429,6 +445,22 @@ async function VolunteerDashboard({
           {data.editableLabels.length > 0 ? data.editableLabels.join('、') : '尚未設定'}
           （其他縣市名單仍可檢視，但為唯讀）
         </p>
+        {data.editableLabels.length > 0 && (
+          <div className={styles.quickActions}>
+            <Link href="/members?scope=assigned" className={styles.quickActionBtn}>
+              <strong>查看負責縣市名單</strong>
+              <span>{data.totalAssigned.toLocaleString()} 筆</span>
+            </Link>
+            <Link href="/print?scope=assigned&mode=route" className={styles.quickActionBtn}>
+              <strong>列印負責縣市訪查表</strong>
+              <span>依區里門牌排序</span>
+            </Link>
+            <Link href="/print?scope=assigned" className={styles.quickActionBtn}>
+              <strong>列印郵寄地址標籤</strong>
+              <span>WL-9226（26 格）</span>
+            </Link>
+          </div>
+        )}
       </div>
 
       <div className={styles.section}>
@@ -448,8 +480,8 @@ async function VolunteerDashboard({
                 </span>
               </Link>
             ))}
-            <Link href="/members?status=PENDING" className={styles.quickActionBtn}>
-              查看全部待普查 →
+            <Link href="/members?scope=assigned&status=PENDING" className={styles.quickActionBtn}>
+              查看負責區全部待普查 →
             </Link>
           </div>
         ) : (

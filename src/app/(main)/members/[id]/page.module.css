@@ -238,6 +238,83 @@
 }
 
 /* ── Survey Status Buttons ────────────────────────────── */
+.surveyHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.surveyDivider {
+  border-bottom: 1px solid var(--color-border-light);
+  margin: var(--spacing-sm) 0 var(--spacing-md);
+}
+
+.currentStatusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--spacing-sm);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  font-size: calc(var(--font-size-base) * 0.78);
+  font-weight: 600;
+}
+
+.restoreRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-md);
+}
+
+.restoreBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px var(--spacing-md);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  font-size: calc(var(--font-size-base) * 0.85);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.restoreBtn:hover {
+  background: var(--color-surface-hover);
+}
+
+.resetPendingBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: calc(var(--font-size-base) * 0.85);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.resetPendingBtn:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.unsavedHint {
+  font-size: calc(var(--font-size-base) * 0.8);
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
 .statusButtons {
   display: grid;
   grid-template-columns: 1fr 1fr;

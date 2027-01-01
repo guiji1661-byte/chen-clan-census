@@ -39,13 +39,15 @@ export const POST = withAuth(async (request: NextRequest, session) => {
       );
     }
 
+    const isResetToPending = surveyStatus === 'PENDING';
+
     const member = await prisma.member.update({
       where: { id },
       data: {
         surveyStatus,
         surveyNote: surveyNote ?? null,
-        surveyedById: session.user.id,
-        surveyedAt: new Date(),
+        surveyedById: isResetToPending ? null : session.user.id,
+        surveyedAt: isResetToPending ? null : new Date(),
         version: { increment: 1 },
       },
       include: {
@@ -56,11 +58,12 @@ export const POST = withAuth(async (request: NextRequest, session) => {
     });
 
     await logAudit({
-      action: 'SURVEY_UPDATED',
+      action: isResetToPending ? 'SURVEY_RESET' : 'SURVEY_UPDATED',
       userId: session.user.id,
       details: {
         memberId: member.id,
         name: member.name,
+        previousStatus: existing.surveyStatus,
         surveyStatus,
         surveyNote: surveyNote || null,
       },

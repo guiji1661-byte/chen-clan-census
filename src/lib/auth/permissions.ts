@@ -79,7 +79,7 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, PermissionMap> = {
     deleteMembers: false,
     importExcel: false,
     exportExcel: false,
-    printMailing: false,
+    printMailing: true,
     reviewSubmissions: false,
     manageVolunteers: false,
   },

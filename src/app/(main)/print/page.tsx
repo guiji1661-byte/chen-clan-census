@@ -32,6 +32,13 @@ interface CityInfo {
   count: number;
 }
 
+interface MeInfo {
+  role: string;
+  hasGlobalEdit?: boolean;
+  permissions?: { printMailing?: boolean };
+  editableAssignments?: { city: string; district: string | null }[];
+}
+
 interface LabelPreset {
   id: string;
   label: string;
@@ -139,12 +146,17 @@ function estimateFullWidthLen(text: string): number {
 
 function PrintPageContent() {
   const searchParams = useSearchParams();
-  const [mode, setMode] = useState<'labels' | 'route'>('labels');
+  const initialMode = searchParams.get('mode') === 'route' ? 'route' : 'labels';
+  const initialCity = searchParams.get('city') || '';
+  const initialScope = searchParams.get('scope') || '';
+
+  const [mode, setMode] = useState<'labels' | 'route'>(initialMode);
   const [presetId, setPresetId] = useState('WL-9226');
-  const [city, setCity] = useState(searchParams.get('city') || '');
+  const [city, setCity] = useState(initialCity);
+  const [scope, setScope] = useState(initialScope);
   const [district, setDistrict] = useState(searchParams.get('district') || '');
   const [status, setStatus] = useState(searchParams.get('status') || 'VALID_MAILING');
-  const [sort, setSort] = useState<'postal' | 'route'>('postal');
+  const [sort, setSort] = useState<'postal' | 'route'>(initialMode === 'route' ? 'route' : 'postal');
   const [excludeDuplicates, setExcludeDuplicates] = useState(true);
   const [preferContact, setPreferContact] = useState(true);
   const [showSerial, setShowSerial] = useState(true);
@@ -154,6 +166,8 @@ function PrintPageContent() {
   const [offsetTopMm, setOffsetTopMm] = useState(0);
   const [offsetLeftMm, setOffsetLeftMm] = useState(0);
 
+  const [me, setMe] = useState<MeInfo | null>(null);
+  const [meLoaded, setMeLoaded] = useState(false);
   const [cities, setCities] = useState<CityInfo[]>([]);
   const [members, setMembers] = useState<PrintMember[]>([]);
   const [qrMap, setQrMap] = useState<Record<string, string>>({});
@@ -201,6 +215,30 @@ function PrintPageContent() {
   };
 
   useEffect(() => {
+    fetch('/api/me')
+      .then((r) => r.json())
+      .then((data: { user: MeInfo }) => {
+        const u = data.user;
+        if (u?.permissions && u.permissions.printMailing === false) {
+          window.location.href = '/members';
+          return;
+        }
+        setMe(u);
+        if (
+          (u?.role === 'VOLUNTEER' || u?.role === 'MANAGER') &&
+          !initialCity &&
+          !initialScope
+        ) {
+          setScope('assigned');
+        }
+      })
+      .catch(() => {})
+      .finally(() => setMeLoaded(true));
+  }, [initialCity, initialScope]);
+
+  const isRestrictedRole = me?.role === 'VOLUNTEER' || me?.role === 'MANAGER';
+
+  useEffect(() => {
     fetch('/api/members/cities')
       .then((r) => r.json())
       .then((data: { cities: CityInfo[] }) => setCities(data.cities || []))
@@ -208,10 +246,12 @@ function PrintPageContent() {
   }, []);
 
   const fetchList = useCallback(async () => {
+    if (!meLoaded) return;
     setLoading(true);
     try {
       const params = new URLSearchParams();
       if (city) params.set('city', city);
+      else if (scope === 'assigned') params.set('scope', 'assigned');
       if (district.trim()) params.set('district', district.trim());
       if (status) params.set('status', status);
       params.set('sort', sort);
@@ -231,7 +271,7 @@ function PrintPageContent() {
     } finally {
       setLoading(false);
     }
-  }, [city, district, status, sort]);
+  }, [meLoaded, city, scope, district, status, sort]);
 
   useEffect(() => {
     fetchList();
@@ -361,10 +401,22 @@ function PrintPageContent() {
 
           <select
             className={styles.select}
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
+            value={city || (scope === 'assigned' ? '__ASSIGNED__' : '')}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === '__ASSIGNED__') {
+                setCity('');
+                setScope('assigned');
+              } else {
+                setCity(val);
+                setScope('');
+              }
+            }}
             aria-label="選擇縣市"
           >
+            {isRestrictedRole && (
+              <option value="__ASSIGNED__">我負責的縣市</option>
+            )}
             <option value="">全部縣市</option>
             {cities.map((c) => (
               <option key={c.name} value={c.name}>{c.name}（{c.count}）</option>
@@ -632,7 +684,7 @@ function PrintPageContent() {
           <div className={styles.routeHeader}>
             <h2>宗親普查紙本訪查路線表</h2>
             <p>
-              篩選範圍：{city || '全部縣市'}{district ? ` · ${district}` : ''} · 共 {filteredMembers.length} 筆（依同區同里門牌排序）
+              篩選範圍：{city || (scope === 'assigned' ? '我負責的縣市' : '全部縣市')}{district ? ` · ${district}` : ''} · 共 {filteredMembers.length} 筆（依同區同里門牌排序）
             </p>
           </div>
           <table className={styles.routeTable}>

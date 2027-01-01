@@ -1,7 +1,12 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
-import { withAuth, canEditMember } from '@/lib/auth/middleware';
+import {
+  withAuth,
+  canEditMember,
+  getEffectiveEditableAssignments,
+  hasGlobalEditAccess,
+} from '@/lib/auth/middleware';
 import { hasPermission } from '@/lib/auth/permissions';
 import { logAudit } from '@/lib/audit';
 
@@ -40,6 +45,7 @@ export const GET = withAuth(async (request: NextRequest, session) => {
     const district = searchParams.get('district') || '';
     const village = searchParams.get('village') || '';
     const status = searchParams.get('status') || '';
+    const scope = searchParams.get('scope') || '';
     const special = searchParams.get('special') || '';
     const sort = searchParams.get('sort') || 'default';
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
@@ -61,6 +67,23 @@ export const GET = withAuth(async (request: NextRequest, session) => {
         { altAddress: { contains: search, mode: 'insensitive' } },
         { phone: { contains: search, mode: 'insensitive' } },
         { note: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    if (scope === 'assigned' && !hasGlobalEditAccess(session.user.role)) {
+      const editable = getEffectiveEditableAssignments(session.user);
+      if (editable.length === 0) {
+        return NextResponse.json({ members: [], total: 0, page, totalPages: 1 });
+      }
+      where.AND = [
+        ...(where.AND || []),
+        {
+          OR: editable.map((a) =>
+            a.district
+              ? { city: a.city, district: a.district }
+              : { city: a.city }
+          ),
+        },
       ];
     }
 
