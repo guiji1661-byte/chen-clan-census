@@ -70,11 +70,12 @@ export const POST = withEditor(async (request: NextRequest, session) => {
       // 建立要更新的資料（過濾掉不合法的欄位）
       const allowedFields = [
         'name', 'postalCode', 'city', 'district', 'village',
-        'address', 'phone', 'note', 'serialNumber',
+        'address', 'phone', 'contactName', 'contactRelation', 'contactPhone',
+        'note', 'serialNumber',
         'surveyStatus', 'surveyNote',
       ];
       const requiredFields = new Set(['name', 'city', 'address']);
-      const validStatuses = new Set(['PENDING', 'CONFIRMED', 'UPDATED', 'NOT_FOUND', 'WRONG_ADDRESS', 'MOVED', 'NEW']);
+      const validStatuses = new Set(['PENDING', 'CONFIRMED', 'UPDATED', 'NOT_FOUND', 'WRONG_ADDRESS', 'MOVED', 'DECEASED', 'NEW']);
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const data: Record<string, any> = {};

@@ -50,7 +50,8 @@ export const PATCH = withAuth(async (request: NextRequest, session) => {
     const body = await request.json();
     const {
       name, city, district, village, address,
-      postalCode, phone, note, serialNumber,
+      postalCode, phone, contactName, contactRelation, contactPhone,
+      note, serialNumber,
     } = body;
 
     // 重新組合完整地址
@@ -79,6 +80,9 @@ export const PATCH = withAuth(async (request: NextRequest, session) => {
         ...(address !== undefined && { address: address.trim() }),
         ...(postalCode !== undefined && { postalCode: postalCode?.trim() || null }),
         ...(phone !== undefined && { phone: phone?.trim() || null }),
+        ...(contactName !== undefined && { contactName: contactName?.trim() || null }),
+        ...(contactRelation !== undefined && { contactRelation: contactRelation?.trim() || null }),
+        ...(contactPhone !== undefined && { contactPhone: contactPhone?.trim() || null }),
         ...(note !== undefined && { note: note?.trim() || null }),
         ...(serialNumber !== undefined && { serialNumber: serialNumber ? parseInt(serialNumber, 10) : null }),
         fullAddress,

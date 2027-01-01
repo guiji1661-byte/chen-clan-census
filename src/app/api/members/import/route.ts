@@ -8,13 +8,14 @@ const SKIP_SHEETS = new Set(['統計總覽', '資料品質報告']);
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
 
-const STATUS_FROM_LABEL: Record<string, 'PENDING' | 'CONFIRMED' | 'UPDATED' | 'NOT_FOUND' | 'WRONG_ADDRESS' | 'MOVED' | 'NEW'> = {
+const STATUS_FROM_LABEL: Record<string, 'PENDING' | 'CONFIRMED' | 'UPDATED' | 'NOT_FOUND' | 'WRONG_ADDRESS' | 'MOVED' | 'DECEASED' | 'NEW'> = {
   PENDING: 'PENDING',
   CONFIRMED: 'CONFIRMED',
   UPDATED: 'UPDATED',
   NOT_FOUND: 'NOT_FOUND',
   WRONG_ADDRESS: 'WRONG_ADDRESS',
   MOVED: 'MOVED',
+  DECEASED: 'DECEASED',
   NEW: 'NEW',
   待普查: 'PENDING',
   已確認: 'CONFIRMED',
@@ -24,6 +25,7 @@ const STATUS_FROM_LABEL: Record<string, 'PENDING' | 'CONFIRMED' | 'UPDATED' | 'N
   查無此人: 'NOT_FOUND',
   地址有誤: 'WRONG_ADDRESS',
   已遷移: 'MOVED',
+  已故: 'DECEASED',
   新增: 'NEW',
 };
 
@@ -50,9 +52,12 @@ interface ParsedRow {
   address: string;
   fullAddress: string;
   phone: string | null;
+  contactName: string | null;
+  contactRelation: string | null;
+  contactPhone: string | null;
   note: string | null;
   surveyNote: string | null;
-  surveyStatus: 'PENDING' | 'CONFIRMED' | 'UPDATED' | 'NOT_FOUND' | 'WRONG_ADDRESS' | 'MOVED' | 'NEW';
+  surveyStatus: 'PENDING' | 'CONFIRMED' | 'UPDATED' | 'NOT_FOUND' | 'WRONG_ADDRESS' | 'MOVED' | 'DECEASED' | 'NEW';
   sourceSheet: string;
 }
 
@@ -124,7 +129,10 @@ export const POST = withAuth(async (request: NextRequest, session) => {
         else if (val === '區/鎮/鄉/市' || val === '行政區' || val === '區域') colMap.district = c;
         else if (val === '里/村' || val === '里村' || val === '里') colMap.village = c;
         else if (val.includes('完整地址') || val === '地址') colMap.fullAddress = c;
+        else if (val.includes('聯絡人電話') || val.includes('二代電話')) colMap.contactPhone = c;
         else if (val.includes('電話')) colMap.phone = c;
+        else if (val.includes('聯絡人姓名') || val.includes('二代姓名') || val === '聯絡人') colMap.contactName = c;
+        else if (val.includes('關係')) colMap.contactRelation = c;
         else if (val === '備註') colMap.note = c;
         else if (val === '普查備註') colMap.surveyNote = c;
         else if (val === '普查狀態' || val === '狀態') colMap.surveyStatus = c;
@@ -165,6 +173,9 @@ export const POST = withAuth(async (request: NextRequest, session) => {
         const rawAddr = getCol('fullAddress');
         const postalCode = getCol('postalCode');
         const phone = getCol('phone');
+        const contactName = getCol('contactName');
+        const contactRelation = getCol('contactRelation');
+        const contactPhone = getCol('contactPhone');
         const note = getCol('note');
         const surveyNote = getCol('surveyNote');
         const statusRaw = getCol('surveyStatus');
@@ -202,6 +213,9 @@ export const POST = withAuth(async (request: NextRequest, session) => {
           address,
           fullAddress,
           phone,
+          contactName,
+          contactRelation,
+          contactPhone,
           note,
           surveyNote,
           surveyStatus,
@@ -288,6 +302,9 @@ export const POST = withAuth(async (request: NextRequest, session) => {
           address: r.address,
           fullAddress: r.fullAddress,
           phone: r.phone,
+          contactName: r.contactName,
+          contactRelation: r.contactRelation,
+          contactPhone: r.contactPhone,
           note: r.note,
           surveyNote: r.surveyNote,
           surveyStatus: r.surveyStatus,

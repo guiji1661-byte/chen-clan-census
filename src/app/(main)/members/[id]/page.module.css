@@ -95,6 +95,13 @@
   color: var(--color-text-primary);
 }
 
+.sectionHint {
+  font-size: calc(var(--font-size-base) * 0.8);
+  color: var(--color-text-secondary);
+  margin: calc(var(--spacing-sm) * -1) 0 var(--spacing-md);
+  line-height: 1.5;
+}
+
 .fieldGroup {
   display: grid;
   grid-template-columns: 1fr;
@@ -202,6 +209,7 @@
 .statusNOT_FOUND { background: var(--color-status-not-found); }
 .statusWRONG_ADDRESS { background: var(--color-status-wrong-address); }
 .statusMOVED { background: var(--color-status-moved); }
+.statusDECEASED { background: var(--color-status-deceased); }
 
 /* ── Save Button ──────────────────────────────────────── */
 .saveBtn {

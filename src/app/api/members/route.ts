@@ -22,6 +22,8 @@ export const GET = withAuth(async (request: NextRequest, session) => {
     if (search) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' } },
+        { contactName: { contains: search, mode: 'insensitive' } },
+        { contactPhone: { contains: search, mode: 'insensitive' } },
         { postalCode: { contains: search, mode: 'insensitive' } },
         { district: { contains: search, mode: 'insensitive' } },
         { village: { contains: search, mode: 'insensitive' } },
@@ -76,7 +78,10 @@ export const GET = withAuth(async (request: NextRequest, session) => {
 export const POST = withAuth(async (request: NextRequest, session) => {
   try {
     const body = await request.json();
-    const { name, city, district, village, address, postalCode, phone, note, serialNumber, surveyStatus } = body;
+    const {
+      name, city, district, village, address, postalCode, phone,
+      contactName, contactRelation, contactPhone, note, serialNumber, surveyStatus,
+    } = body;
 
     // 必填驗證
     if (!name || !city || !address) {
@@ -96,7 +101,7 @@ export const POST = withAuth(async (request: NextRequest, session) => {
       );
     }
 
-    const validStatuses = ['PENDING', 'CONFIRMED', 'UPDATED', 'NOT_FOUND', 'WRONG_ADDRESS', 'MOVED', 'NEW'] as const;
+    const validStatuses = ['PENDING', 'CONFIRMED', 'UPDATED', 'NOT_FOUND', 'WRONG_ADDRESS', 'MOVED', 'DECEASED', 'NEW'] as const;
     type SurveyStatusValue = (typeof validStatuses)[number];
     const resolvedStatus: SurveyStatusValue =
       typeof surveyStatus === 'string' && validStatuses.includes(surveyStatus as SurveyStatusValue)
@@ -118,6 +123,9 @@ export const POST = withAuth(async (request: NextRequest, session) => {
         fullAddress,
         postalCode: postalCode?.trim() || null,
         phone: phone?.trim() || null,
+        contactName: contactName?.trim() || null,
+        contactRelation: contactRelation?.trim() || null,
+        contactPhone: contactPhone?.trim() || null,
         note: note?.trim() || null,
         serialNumber: serialNumber ? parseInt(serialNumber, 10) : null,
         surveyStatus: resolvedStatus,

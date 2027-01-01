@@ -11,6 +11,7 @@ const STATUS_LABELS: Record<string, string> = {
   NOT_FOUND: '查無此人',
   WRONG_ADDRESS: '地址有誤',
   MOVED: '已遷移',
+  DECEASED: '已故',
   NEW: '新增',
 };
 
@@ -46,6 +47,9 @@ export const GET = withAuth(async (request: NextRequest, session) => {
         { header: '里/村', key: 'village', width: 14 },
         { header: '完整地址', key: 'fullAddress', width: 38 },
         { header: '電話', key: 'phone', width: 16 },
+        { header: '聯絡人姓名', key: 'contactName', width: 16 },
+        { header: '與原登記人關係', key: 'contactRelation', width: 16 },
+        { header: '聯絡人電話', key: 'contactPhone', width: 16 },
         { header: '備註', key: 'note', width: 24 },
       ];
       styleHeaderRow(ws.getRow(1));
@@ -58,6 +62,9 @@ export const GET = withAuth(async (request: NextRequest, session) => {
         village: '中洲里',
         fullAddress: '學甲區中洲里範例路1號',
         phone: '0912-345-678',
+        contactName: '陳俊銘',
+        contactRelation: '長子',
+        contactPhone: '0923-456-789',
         note: '此列為範例，匯入前可刪除或替換',
       });
       ws.views = [{ state: 'frozen', ySplit: 1 }];
@@ -84,6 +91,8 @@ export const GET = withAuth(async (request: NextRequest, session) => {
     if (search) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' } },
+        { contactName: { contains: search, mode: 'insensitive' } },
+        { contactPhone: { contains: search, mode: 'insensitive' } },
         { postalCode: { contains: search, mode: 'insensitive' } },
         { district: { contains: search, mode: 'insensitive' } },
         { village: { contains: search, mode: 'insensitive' } },
@@ -163,6 +172,9 @@ export const GET = withAuth(async (request: NextRequest, session) => {
       { header: '里/村', key: 'village', width: 14 },
       { header: '完整地址', key: 'fullAddress', width: 38 },
       { header: '電話', key: 'phone', width: 16 },
+      { header: '聯絡人姓名', key: 'contactName', width: 16 },
+      { header: '與原登記人關係', key: 'contactRelation', width: 16 },
+      { header: '聯絡人電話', key: 'contactPhone', width: 16 },
       { header: '備註', key: 'note', width: 22 },
       { header: '普查狀態', key: 'surveyStatus', width: 12 },
       { header: '普查備註', key: 'surveyNote', width: 24 },
@@ -183,6 +195,9 @@ export const GET = withAuth(async (request: NextRequest, session) => {
         village: m.village || '',
         fullAddress: m.fullAddress || m.address,
         phone: m.phone || '',
+        contactName: m.contactName || '',
+        contactRelation: m.contactRelation || '',
+        contactPhone: m.contactPhone || '',
         note: m.note || '',
         surveyStatus: STATUS_LABELS[m.surveyStatus] || m.surveyStatus,
         surveyNote: m.surveyNote || '',
@@ -203,7 +218,7 @@ export const GET = withAuth(async (request: NextRequest, session) => {
     listSheet.views = [{ state: 'frozen', ySplit: 1 }];
     listSheet.autoFilter = {
       from: 'A1',
-      to: `N${Math.max(1, members.length + 1)}`,
+      to: `Q${Math.max(1, members.length + 1)}`,
     };
 
     const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';

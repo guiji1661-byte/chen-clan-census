@@ -13,6 +13,7 @@ const STATUS_LABELS: Record<string, string> = {
   NOT_FOUND: '查無此人',
   WRONG_ADDRESS: '地址有誤',
   MOVED: '已遷移',
+  DECEASED: '已故',
   NEW: '新增',
 };
 

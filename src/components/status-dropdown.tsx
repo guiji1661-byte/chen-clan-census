@@ -11,6 +11,7 @@ const STATUS_OPTIONS = [
   { value: 'NOT_FOUND', label: '查無此人' },
   { value: 'WRONG_ADDRESS', label: '地址有誤' },
   { value: 'MOVED', label: '已遷移' },
+  { value: 'DECEASED', label: '已故' },
   { value: 'NEW', label: '新增' },
 ];
 

@@ -26,6 +26,9 @@ export default function NewMemberPage() {
   const [village, setVillage] = useState('');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
+  const [contactName, setContactName] = useState('');
+  const [contactRelation, setContactRelation] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
   const [note, setNote] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
@@ -72,6 +75,9 @@ export default function NewMemberPage() {
           village: village.trim() || null,
           address: address.trim(),
           phone: phone.trim() || null,
+          contactName: contactName.trim() || null,
+          contactRelation: contactRelation.trim() || null,
+          contactPhone: contactPhone.trim() || null,
           note: note.trim() || null,
           surveyStatus: 'NEW',
         }),
@@ -194,6 +200,45 @@ export default function NewMemberPage() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="電話號碼"
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label className={styles.fieldLabel}>二代／聯絡人姓名</label>
+            <input
+              type="text"
+              className={styles.fieldInput}
+              value={contactName}
+              onChange={(e) => setContactName(e.target.value)}
+              placeholder="選填，例如 陳俊銘"
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label className={styles.fieldLabel}>與原登記人關係</label>
+            <input
+              type="text"
+              list="new-relation-suggestions"
+              className={styles.fieldInput}
+              value={contactRelation}
+              onChange={(e) => setContactRelation(e.target.value)}
+              placeholder="選填，例如 長子、女兒"
+            />
+            <datalist id="new-relation-suggestions">
+              {['長子', '次子', '三子', '長女', '次女', '女兒', '配偶', '媳婦', '孫子', '孫女', '兄弟', '姊妹', '晚輩代表'].map((rel) => (
+                <option key={rel} value={rel} />
+              ))}
+            </datalist>
+          </div>
+
+          <div className={styles.field}>
+            <label className={styles.fieldLabel}>聯絡人電話</label>
+            <input
+              type="tel"
+              className={styles.fieldInput}
+              value={contactPhone}
+              onChange={(e) => setContactPhone(e.target.value)}
+              placeholder="選填，例如 0912-345-678"
             />
           </div>
 

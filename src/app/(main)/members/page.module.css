@@ -193,6 +193,13 @@
   white-space: nowrap;
 }
 
+.contactHint {
+  font-size: calc(var(--font-size-base) * 0.72);
+  color: var(--color-text-secondary);
+  font-weight: 400;
+  margin-top: 2px;
+}
+
 .table tbody tr {
   cursor: pointer;
   transition: background var(--transition-fast);
@@ -310,6 +317,12 @@
   composes: statusBadge;
   background: rgba(139, 94, 60, 0.12);
   color: var(--color-status-moved);
+}
+
+.statusDECEASED {
+  composes: statusBadge;
+  background: rgba(82, 88, 102, 0.12);
+  color: var(--color-status-deceased);
 }
 
 .statusNEW {

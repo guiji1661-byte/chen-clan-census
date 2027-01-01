@@ -15,6 +15,7 @@ const STATUS_LABELS: Record<string, string> = {
   NOT_FOUND: '查無此人',
   WRONG_ADDRESS: '地址有誤',
   MOVED: '已遷移',
+  DECEASED: '已故',
   NEW: '新增',
 };
 
@@ -26,6 +27,7 @@ const STATUS_OPTIONS = [
   { value: 'NOT_FOUND', label: '查無此人' },
   { value: 'WRONG_ADDRESS', label: '地址有誤' },
   { value: 'MOVED', label: '已遷移' },
+  { value: 'DECEASED', label: '已故' },
   { value: 'NEW', label: '新增' },
 ];
 
@@ -39,6 +41,9 @@ interface Member {
   village: string | null;
   address: string;
   phone: string | null;
+  contactName: string | null;
+  contactRelation: string | null;
+  contactPhone: string | null;
   surveyStatus: string;
   version: number;
   canEdit?: boolean;
@@ -215,8 +220,8 @@ function MembersPageContent() {
         <input
           type="text"
           className={styles.searchInput}
-          placeholder="搜尋姓名、郵遞區號、地址或電話..."
-          aria-label="搜尋宗親姓名、郵遞區號、地址或電話"
+          placeholder="搜尋姓名、聯絡人、郵遞區號、地址或電話..."
+          aria-label="搜尋宗親姓名、聯絡人、郵遞區號、地址或電話"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -322,7 +327,15 @@ function MembersPageContent() {
                     }}
                   >
                     <td className={styles.nowrapCell}>{m.serialNumber ?? '—'}</td>
-                    <td className={styles.nowrapCell}><strong>{m.name}</strong></td>
+                    <td className={styles.nowrapCell}>
+                      <strong>{m.name}</strong>
+                      {m.contactName && (
+                        <div className={styles.contactHint}>
+                          聯絡：{m.contactName}
+                          {m.contactRelation ? `（${m.contactRelation}）` : ''}
+                        </div>
+                      )}
+                    </td>
                     <td className={styles.nowrapCell}>{m.postalCode || '—'}</td>
                     <td className={styles.nowrapCell}>{m.city}</td>
                     <td className={styles.nowrapCell}>{m.district || '—'}</td>
@@ -365,6 +378,9 @@ function MembersPageContent() {
                   </span>
                   <span className={styles.cardAddress}>
                     {m.postalCode ? `${m.postalCode} ` : ''}{m.city}{m.district || ''}{m.village || ''} {m.address}
+                    {m.contactName && (
+                      <> · 聯絡人：{m.contactName}{m.contactRelation ? `（${m.contactRelation}）` : ''}</>
+                    )}
                   </span>
                 </div>
                 <span className={statusClass(m.surveyStatus)}>

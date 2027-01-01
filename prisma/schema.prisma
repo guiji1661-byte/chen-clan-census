@@ -28,6 +28,7 @@ enum SurveyStatus {
   NOT_FOUND
   WRONG_ADDRESS
   MOVED
+  DECEASED
   NEW
 }
 
@@ -101,6 +102,9 @@ model Member {
   address         String
   fullAddress     String       @map("full_address")
   phone           String?
+  contactName     String?      @map("contact_name")
+  contactRelation String?      @map("contact_relation")
+  contactPhone    String?      @map("contact_phone")
   note            String?
 
   // 普查欄位
@@ -125,6 +129,7 @@ model Member {
   @@index([surveyStatus])
   @@index([surveyedById])
   @@index([name])
+  @@index([contactName])
   @@map("members")
 }
 

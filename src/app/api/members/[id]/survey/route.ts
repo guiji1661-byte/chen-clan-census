@@ -31,7 +31,7 @@ export const POST = withAuth(async (request: NextRequest, session) => {
       );
     }
 
-    const validStatuses = ['PENDING', 'CONFIRMED', 'UPDATED', 'NOT_FOUND', 'WRONG_ADDRESS', 'MOVED', 'NEW'];
+    const validStatuses = ['PENDING', 'CONFIRMED', 'UPDATED', 'NOT_FOUND', 'WRONG_ADDRESS', 'MOVED', 'DECEASED', 'NEW'];
     if (!validStatuses.includes(surveyStatus)) {
       return NextResponse.json(
         { error: '無效的普查狀態' },

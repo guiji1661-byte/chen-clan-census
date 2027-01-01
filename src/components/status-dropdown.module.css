@@ -101,6 +101,11 @@
   color: var(--color-status-moved);
 }
 
+.statusDECEASED {
+  background: rgba(82, 88, 102, 0.12);
+  color: var(--color-status-deceased);
+}
+
 .statusNEW {
   background: rgba(89, 72, 184, 0.12);
   color: var(--color-status-new);

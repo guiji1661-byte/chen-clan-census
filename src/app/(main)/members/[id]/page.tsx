@@ -13,7 +13,12 @@ const SURVEY_STATUSES = [
   { value: 'NOT_FOUND', label: '查無此人', cssClass: 'statusNOT_FOUND' },
   { value: 'WRONG_ADDRESS', label: '地址有誤', cssClass: 'statusWRONG_ADDRESS' },
   { value: 'MOVED', label: '已遷移', cssClass: 'statusMOVED' },
+  { value: 'DECEASED', label: '已故', cssClass: 'statusDECEASED' },
 ] as const;
+
+const RELATION_SUGGESTIONS = [
+  '長子', '次子', '三子', '長女', '次女', '女兒', '配偶', '媳婦', '孫子', '孫女', '兄弟', '姊妹', '晚輩代表',
+];
 
 interface MemberData {
   id: string;
@@ -26,6 +31,9 @@ interface MemberData {
   address: string;
   fullAddress: string;
   phone: string | null;
+  contactName: string | null;
+  contactRelation: string | null;
+  contactPhone: string | null;
   note: string | null;
   surveyStatus: string;
   surveyNote: string | null;
@@ -49,6 +57,9 @@ export default function MemberDetailPage() {
   const [village, setVillage] = useState('');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
+  const [contactName, setContactName] = useState('');
+  const [contactRelation, setContactRelation] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
   const [note, setNote] = useState('');
 
   // Survey
@@ -84,6 +95,9 @@ export default function MemberDetailPage() {
         setVillage(m.village || '');
         setAddress(m.address);
         setPhone(m.phone || '');
+        setContactName(m.contactName || '');
+        setContactRelation(m.contactRelation || '');
+        setContactPhone(m.contactPhone || '');
         setNote(m.note || '');
         setSurveyStatus(m.surveyStatus);
         setSurveyNote(m.surveyNote || '');
@@ -110,6 +124,9 @@ export default function MemberDetailPage() {
           village: village.trim() || null,
           address,
           phone: phone || null,
+          contactName: contactName.trim() || null,
+          contactRelation: contactRelation.trim() || null,
+          contactPhone: contactPhone.trim() || null,
           note: note || null,
         }),
       });
@@ -150,6 +167,9 @@ export default function MemberDetailPage() {
       setVillage(latestMember.village || '');
       setAddress(latestMember.address);
       setPhone(latestMember.phone || '');
+      setContactName(latestMember.contactName || '');
+      setContactRelation(latestMember.contactRelation || '');
+      setContactPhone(latestMember.contactPhone || '');
       setNote(latestMember.note || '');
       setSurveyStatus(latestMember.surveyStatus);
       setSurveyNote(latestMember.surveyNote || '');
@@ -306,6 +326,55 @@ export default function MemberDetailPage() {
         </div>
       </div>
 
+      {/* Second-Generation / Alternate Contact Section */}
+      <div className={styles.section}>
+        <h2 className={styles.sectionTitle}>二代／替代聯絡人</h2>
+        <p className={styles.sectionHint}>
+          原登記人若為上一代長輩、年長或已逝，可於此記錄實際聯繫窗口，保留原名冊姓名供族譜對照。
+        </p>
+        <div className={styles.fieldGroup}>
+          <div className={styles.field}>
+            <label className={styles.fieldLabel}>聯絡人姓名</label>
+            <input
+              type="text"
+              className={styles.fieldInput}
+              value={contactName}
+              onChange={(e) => setContactName(e.target.value)}
+              placeholder="例如 陳俊銘"
+              disabled={!canEdit}
+            />
+          </div>
+          <div className={styles.field}>
+            <label className={styles.fieldLabel}>與原登記人關係</label>
+            <input
+              type="text"
+              list="relation-suggestions"
+              className={styles.fieldInput}
+              value={contactRelation}
+              onChange={(e) => setContactRelation(e.target.value)}
+              placeholder="例如 長子、女兒、配偶"
+              disabled={!canEdit}
+            />
+            <datalist id="relation-suggestions">
+              {RELATION_SUGGESTIONS.map((rel) => (
+                <option key={rel} value={rel} />
+              ))}
+            </datalist>
+          </div>
+          <div className={styles.field}>
+            <label className={styles.fieldLabel}>聯絡人電話</label>
+            <input
+              type="tel"
+              className={styles.fieldInput}
+              value={contactPhone}
+              onChange={(e) => setContactPhone(e.target.value)}
+              placeholder="例如 0912-345-678"
+              disabled={!canEdit}
+            />
+          </div>
+        </div>
+      </div>
+
       {/* Quick Actions */}
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>快速動作</h2>
@@ -314,6 +383,13 @@ export default function MemberDetailPage() {
             <div className={styles.field}>
               <a href={`tel:${phone}`} className={styles.actionLink}>
                 <Phone size={18} aria-hidden="true" /> 撥打電話：{phone}
+              </a>
+            </div>
+          )}
+          {contactPhone && (
+            <div className={styles.field}>
+              <a href={`tel:${contactPhone}`} className={styles.actionLink}>
+                <Phone size={18} aria-hidden="true" /> 撥打聯絡人{contactName ? `（${contactName}）` : ''}：{contactPhone}
               </a>
             </div>
           )}
