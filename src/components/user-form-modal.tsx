@@ -207,13 +207,23 @@ export function UserFormModal({
 
     setSaving(true);
 
+    // 僅儲存與角色預設值不同的覆寫項目，避免未來調整角色預設時被舊值鎖死
+    const roleDefaults = ROLE_DEFAULT_PERMISSIONS[role] || ROLE_DEFAULT_PERMISSIONS.VOLUNTEER;
+    const permOverrides: Partial<PermissionMap> = {};
+    for (const def of PERMISSION_DEFINITIONS) {
+      if (perms[def.key] !== roleDefaults[def.key]) {
+        permOverrides[def.key] = perms[def.key];
+      }
+    }
+    const hasOverrides = Object.keys(permOverrides).length > 0;
+
     try {
       const payload = isEdit
         ? {
             displayName: displayName.trim(),
             ...(isManagerCaller ? {} : { role, managerId: role === 'VOLUNTEER' ? (managerId || null) : null }),
             assignments: payloadAssignments,
-            permissions: role === 'SUPER_ADMIN' ? null : perms,
+            permissions: role === 'SUPER_ADMIN' ? null : (hasOverrides ? permOverrides : null),
           }
         : {
             username: username.trim(),
@@ -222,7 +232,7 @@ export function UserFormModal({
             role: isManagerCaller ? 'VOLUNTEER' : role,
             managerId: role === 'VOLUNTEER' ? (isManagerCaller ? currentUserId : (managerId || null)) : null,
             assignments: payloadAssignments,
-            permissions: role === 'SUPER_ADMIN' ? undefined : perms,
+            permissions: role === 'SUPER_ADMIN' ? undefined : (hasOverrides ? permOverrides : undefined),
           };
 
       const res = await fetch(
