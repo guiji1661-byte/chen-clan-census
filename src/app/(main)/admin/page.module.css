@@ -284,6 +284,79 @@
   flex-shrink: 0;
 }
 
+/* ── Tree Grouping ────────────────────────────────────── */
+.treeGroupRow td {
+  background: var(--color-background) !important;
+  color: var(--color-text-secondary);
+  font-size: calc(var(--font-size-base) * 0.78) !important;
+  font-weight: 700;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+
+.treeManagerRow td {
+  background: rgba(180, 83, 9, 0.04);
+}
+
+.treeChildRow td {
+  background: rgba(30, 58, 95, 0.02);
+}
+
+.treeBranchCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 16px;
+}
+
+.treeBranchMatrix {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 14px;
+}
+
+.treeGlyph {
+  color: var(--color-text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  flex-shrink: 0;
+}
+
+.managerTeamCount {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+  font-size: calc(var(--font-size-base) * 0.68);
+  font-weight: 700;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.cardBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cardChild {
+  composes: card;
+  margin-left: 18px;
+  border-left: 3px solid var(--color-primary);
+  background: rgba(30, 58, 95, 0.02);
+}
+
+.mobileGroupTitle {
+  margin-top: var(--spacing-xs);
+  font-size: calc(var(--font-size-base) * 0.78);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
 /* ── Action Buttons ───────────────────────────────────── */
 .actionBtn {
   display: inline-flex;

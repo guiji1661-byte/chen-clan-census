@@ -343,6 +343,70 @@
   box-shadow: var(--shadow-sm);
 }
 
+.rosterTreeCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-top: 3px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.rosterCountPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  font-size: calc(var(--font-size-base) * 0.7);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rosterChildren {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-xs);
+  padding-top: var(--spacing-xs);
+  border-top: 1px dashed var(--color-border);
+}
+
+.rosterChildRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+}
+
+.rosterTreeGlyph {
+  color: var(--color-text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: calc(var(--font-size-base) * 0.85);
+  line-height: 1.6;
+  flex-shrink: 0;
+}
+
+.rosterChildContent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.rosterChildName {
+  font-size: calc(var(--font-size-base) * 0.92);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
 .rosterCardHead {
   display: flex;
   align-items: center;

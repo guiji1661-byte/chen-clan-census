@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, Suspense, Fragment } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   UserPlus,
@@ -34,6 +34,86 @@ const ROLE_LABELS: Record<string, string> = {
   MANAGER: '普查總幹事',
   VOLUNTEER: '普查人員',
 };
+
+const ROLE_ORDER: Record<string, number> = {
+  SUPER_ADMIN: 0,
+  ADMIN: 1,
+  CHAIRMAN: 2,
+  EDITOR: 3,
+  MANAGER: 4,
+  VOLUNTEER: 5,
+};
+
+interface UserTreeItem {
+  user: UserData;
+  depth: 0 | 1;
+  childCount: number;
+  showUnassignedHeader?: boolean;
+  isLastChild?: boolean;
+}
+
+function buildUserTree(users: UserData[], isManagerView: boolean): UserTreeItem[] {
+  if (isManagerView) {
+    return [...users]
+      .sort((a, b) => a.displayName.localeCompare(b.displayName, 'zh-Hant'))
+      .map((u) => ({ user: u, depth: 0 as const, childCount: 0 }));
+  }
+
+  const byName = (a: UserData, b: UserData) =>
+    a.displayName.localeCompare(b.displayName, 'zh-Hant');
+
+  const topRoles = users
+    .filter((u) => u.role !== 'MANAGER' && u.role !== 'VOLUNTEER')
+    .sort((a, b) => (ROLE_ORDER[a.role] ?? 9) - (ROLE_ORDER[b.role] ?? 9) || byName(a, b));
+
+  const managerUsers = users.filter((u) => u.role === 'MANAGER').sort(byName);
+  const managerIds = new Set(managerUsers.map((m) => m.id));
+
+  const volunteersByManager = new Map<string, UserData[]>();
+  const unassignedVolunteers: UserData[] = [];
+
+  for (const u of users) {
+    if (u.role !== 'VOLUNTEER') continue;
+    if (u.managerId && managerIds.has(u.managerId)) {
+      const list = volunteersByManager.get(u.managerId) || [];
+      list.push(u);
+      volunteersByManager.set(u.managerId, list);
+    } else {
+      unassignedVolunteers.push(u);
+    }
+  }
+
+  const result: UserTreeItem[] = [];
+
+  for (const u of topRoles) {
+    result.push({ user: u, depth: 0, childCount: 0 });
+  }
+
+  for (const mgr of managerUsers) {
+    const children = (volunteersByManager.get(mgr.id) || []).sort(byName);
+    result.push({ user: mgr, depth: 0, childCount: children.length });
+    children.forEach((vol, idx) => {
+      result.push({
+        user: vol,
+        depth: 1,
+        childCount: 0,
+        isLastChild: idx === children.length - 1,
+      });
+    });
+  }
+
+  const sortedUnassigned = unassignedVolunteers.sort(byName);
+  sortedUnassigned.forEach((vol, idx) => {
+    result.push({
+      user: vol,
+      depth: 0,
+      childCount: 0,
+      showUnassignedHeader: idx === 0,
+    });
+  });
+
+  return result;
+}
 
 interface UserData extends UserFormData {
   _count?: { volunteers: number };
@@ -135,6 +215,7 @@ function AdminPageContent() {
 
   const isManagerView = currentUser?.role === 'MANAGER';
   const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
+  const treeItems = buildUserTree(users, isManagerView);
 
   // 若非系統管理員誤帶 ?tab=system，退回帳號分頁
   useEffect(() => {
@@ -474,79 +555,112 @@ function AdminPageContent() {
                 </tr>
               </thead>
               <tbody>
-                {users.map((user) => (
-                  <tr key={user.id}>
-                    <td>{user.username}</td>
-                    <td><strong>{user.displayName}</strong></td>
-                    <td>
-                      <span className={roleBadgeClass(user.role)}>
-                        {ROLE_LABELS[user.role] || user.role}
-                      </span>
-                    </td>
-                    {!isManagerView && (
-                      <td>
-                        {user.role === 'VOLUNTEER'
-                          ? (user.manager?.displayName || '未指定')
-                          : user.role === 'MANAGER' && user._count
-                            ? `${user._count.volunteers} 位人員`
-                            : '—'}
-                      </td>
+                {treeItems.map(({ user, depth, childCount, showUnassignedHeader, isLastChild }) => (
+                  <Fragment key={user.id}>
+                    {showUnassignedHeader && (
+                      <tr className={styles.treeGroupRow}>
+                        <td colSpan={isManagerView ? 6 : 7}>
+                          尚未指定總幹事的普查人員
+                        </td>
+                      </tr>
                     )}
-                    <td>{formatEditableAreas(user)}</td>
-                    <td>
-                      <span className={user.status === 'ACTIVE' ? styles.statusActive : styles.statusInactive}>
-                        {user.status === 'ACTIVE' ? '啟用' : '停用'}
-                      </span>
-                    </td>
-                    <td>
-                      <div className={styles.actionsRow}>
-                        {canManageTargetUser(user) ? (
-                          <>
-                            <button
-                              type="button"
-                              className={styles.actionBtn}
-                              onClick={() => handleEdit(user)}
-                              title={`編輯 ${user.displayName}`}
-                              aria-label={`編輯 ${user.displayName}`}
-                            >
-                              <Pencil size={16} aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              className={styles.actionBtn}
-                              onClick={() => handleResetPassword(user)}
-                              title={`重設 ${user.displayName} 密碼`}
-                              aria-label={`重設 ${user.displayName} 密碼`}
-                            >
-                              <KeyRound size={16} aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              className={styles.actionBtnDanger}
-                              onClick={() => handleToggleStatus(user)}
-                              title={`${user.status === 'ACTIVE' ? '停用' : '啟用'} ${user.displayName}`}
-                              aria-label={`${user.status === 'ACTIVE' ? '停用' : '啟用'} ${user.displayName}`}
-                            >
-                              {user.status === 'ACTIVE' ? <UserX size={16} aria-hidden="true" /> : <UserCheck size={16} aria-hidden="true" />}
-                            </button>
-                            {canDeleteUser(user) && (
+                    <tr
+                      className={
+                        depth === 1
+                          ? styles.treeChildRow
+                          : user.role === 'MANAGER'
+                            ? styles.treeManagerRow
+                            : undefined
+                      }
+                    >
+                      <td>
+                        <div className={depth === 1 ? styles.treeBranchCell : undefined}>
+                          {depth === 1 && (
+                            <span className={styles.treeGlyph} aria-hidden="true">
+                              {isLastChild ? '└─' : '├─'}
+                            </span>
+                          )}
+                          <span>{user.username}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <strong>{user.displayName}</strong>
+                        {user.role === 'MANAGER' && (
+                          <span className={styles.managerTeamCount}>
+                            帶領 {childCount} 位
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        <span className={roleBadgeClass(user.role)}>
+                          {ROLE_LABELS[user.role] || user.role}
+                        </span>
+                      </td>
+                      {!isManagerView && (
+                        <td>
+                          {user.role === 'VOLUNTEER'
+                            ? (user.manager?.displayName || '未指定')
+                            : user.role === 'MANAGER'
+                              ? `${childCount} 位普查員`
+                              : '—'}
+                        </td>
+                      )}
+                      <td>{formatEditableAreas(user)}</td>
+                      <td>
+                        <span className={user.status === 'ACTIVE' ? styles.statusActive : styles.statusInactive}>
+                          {user.status === 'ACTIVE' ? '啟用' : '停用'}
+                        </span>
+                      </td>
+                      <td>
+                        <div className={styles.actionsRow}>
+                          {canManageTargetUser(user) ? (
+                            <>
+                              <button
+                                type="button"
+                                className={styles.actionBtn}
+                                onClick={() => handleEdit(user)}
+                                title={`編輯 ${user.displayName}`}
+                                aria-label={`編輯 ${user.displayName}`}
+                              >
+                                <Pencil size={16} aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.actionBtn}
+                                onClick={() => handleResetPassword(user)}
+                                title={`重設 ${user.displayName} 密碼`}
+                                aria-label={`重設 ${user.displayName} 密碼`}
+                              >
+                                <KeyRound size={16} aria-hidden="true" />
+                              </button>
                               <button
                                 type="button"
                                 className={styles.actionBtnDanger}
-                                onClick={() => handleDeleteUser(user)}
-                                title={`刪除 ${user.displayName}`}
-                                aria-label={`刪除 ${user.displayName}`}
+                                onClick={() => handleToggleStatus(user)}
+                                title={`${user.status === 'ACTIVE' ? '停用' : '啟用'} ${user.displayName}`}
+                                aria-label={`${user.status === 'ACTIVE' ? '停用' : '啟用'} ${user.displayName}`}
                               >
-                                <Trash2 size={16} aria-hidden="true" />
+                                {user.status === 'ACTIVE' ? <UserX size={16} aria-hidden="true" /> : <UserCheck size={16} aria-hidden="true" />}
                               </button>
-                            )}
-                          </>
-                        ) : (
-                          <span className={styles.matrixLockedHint}>受保護</span>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
+                              {canDeleteUser(user) && (
+                                <button
+                                  type="button"
+                                  className={styles.actionBtnDanger}
+                                  onClick={() => handleDeleteUser(user)}
+                                  title={`刪除 ${user.displayName}`}
+                                  aria-label={`刪除 ${user.displayName}`}
+                                >
+                                  <Trash2 size={16} aria-hidden="true" />
+                                </button>
+                              )}
+                            </>
+                          ) : (
+                            <span className={styles.matrixLockedHint}>受保護</span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  </Fragment>
                 ))}
               </tbody>
             </table>
@@ -554,68 +668,79 @@ function AdminPageContent() {
 
           {/* Mobile Card List */}
           <div className={styles.cardList}>
-            {users.map((user) => (
-              <div key={user.id} className={styles.card}>
-                <div className={styles.cardInfo}>
-                  <span className={styles.cardName}>{user.displayName}</span>
-                  <span className={styles.cardMeta}>
-                    @{user.username} ·{' '}
-                    <span className={roleBadgeClass(user.role)}>
-                      {ROLE_LABELS[user.role] || user.role}
+            {treeItems.map(({ user, depth, childCount, showUnassignedHeader }) => (
+              <div key={user.id} className={styles.cardBlock}>
+                {showUnassignedHeader && (
+                  <div className={styles.mobileGroupTitle}>尚未指定總幹事的普查人員</div>
+                )}
+                <div className={depth === 1 ? styles.cardChild : styles.card}>
+                  <div className={styles.cardInfo}>
+                    <span className={styles.cardName}>
+                      {depth === 1 && <span className={styles.treeGlyph} aria-hidden="true">└ </span>}
+                      {user.displayName}
+                      {user.role === 'MANAGER' && (
+                        <span className={styles.managerTeamCount}>帶領 {childCount} 位</span>
+                      )}
                     </span>
-                    {' · '}
-                    <span className={user.status === 'ACTIVE' ? styles.statusActive : styles.statusInactive}>
-                      {user.status === 'ACTIVE' ? '啟用' : '停用'}
+                    <span className={styles.cardMeta}>
+                      @{user.username} ·{' '}
+                      <span className={roleBadgeClass(user.role)}>
+                        {ROLE_LABELS[user.role] || user.role}
+                      </span>
+                      {' · '}
+                      <span className={user.status === 'ACTIVE' ? styles.statusActive : styles.statusInactive}>
+                        {user.status === 'ACTIVE' ? '啟用' : '停用'}
+                      </span>
                     </span>
-                  </span>
-                  {!isManagerView && user.role === 'VOLUNTEER' && user.manager && (
-                    <span className={styles.cardMeta}>所屬總幹事：{user.manager.displayName}</span>
-                  )}
-                  <span className={styles.cardMeta}>
-                    可編修：{formatEditableAreas(user)}
-                  </span>
-                </div>
-                <div className={styles.cardActions}>
-                  {canManageTargetUser(user) ? (
-                    <>
-                      <button
-                        type="button"
-                        className={styles.actionBtn}
-                        onClick={() => handleEdit(user)}
-                        aria-label={`編輯 ${user.displayName}`}
-                      >
-                        <Pencil size={16} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.actionBtn}
-                        onClick={() => handleResetPassword(user)}
-                        aria-label={`重設 ${user.displayName} 密碼`}
-                      >
-                        <KeyRound size={16} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.actionBtnDanger}
-                        onClick={() => handleToggleStatus(user)}
-                        aria-label={`${user.status === 'ACTIVE' ? '停用' : '啟用'} ${user.displayName}`}
-                      >
-                        {user.status === 'ACTIVE' ? <UserX size={16} aria-hidden="true" /> : <UserCheck size={16} aria-hidden="true" />}
-                      </button>
-                      {canDeleteUser(user) && (
+                    {!isManagerView && user.role === 'VOLUNTEER' && user.manager && (
+                      <span className={styles.cardMeta}>所屬總幹事：{user.manager.displayName}</span>
+                    )}
+                    <span className={styles.cardMeta}>
+                      可編修：{formatEditableAreas(user)}
+                    </span>
+                  </div>
+                  <div className={styles.cardActions}>
+                    {canManageTargetUser(user) ? (
+                      <>
+                        <button
+                          type="button"
+                          className={styles.actionBtn}
+                          onClick={() => handleEdit(user)}
+                          aria-label={`編輯 ${user.displayName}`}
+                        >
+                          <Pencil size={16} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.actionBtn}
+                          onClick={() => handleResetPassword(user)}
+                          aria-label={`重設 ${user.displayName} 密碼`}
+                        >
+                          <KeyRound size={16} aria-hidden="true" />
+                        </button>
                         <button
                           type="button"
                           className={styles.actionBtnDanger}
-                          onClick={() => handleDeleteUser(user)}
-                          aria-label={`刪除 ${user.displayName}`}
+                          onClick={() => handleToggleStatus(user)}
+                          aria-label={`${user.status === 'ACTIVE' ? '停用' : '啟用'} ${user.displayName}`}
                         >
-                          <Trash2 size={16} aria-hidden="true" />
+                          {user.status === 'ACTIVE' ? <UserX size={16} aria-hidden="true" /> : <UserCheck size={16} aria-hidden="true" />}
                         </button>
-                      )}
-                    </>
-                  ) : (
-                    <span className={styles.matrixLockedHint}>受保護</span>
-                  )}
+                        {canDeleteUser(user) && (
+                          <button
+                            type="button"
+                            className={styles.actionBtnDanger}
+                            onClick={() => handleDeleteUser(user)}
+                            aria-label={`刪除 ${user.displayName}`}
+                          >
+                            <Trash2 size={16} aria-hidden="true" />
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <span className={styles.matrixLockedHint}>受保護</span>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
@@ -636,55 +761,84 @@ function AdminPageContent() {
               </tr>
             </thead>
             <tbody>
-              {users.map((user) => {
+              {treeItems.map(({ user, depth, childCount, showUnassignedHeader, isLastChild }) => {
                 const eff = getEffective(user);
                 return (
-                  <tr key={user.id}>
-                    <td className={styles.stickyCol}>
-                      <div className={styles.matrixUser}>
-                        <strong>{user.displayName}</strong>
-                        <span className={styles.matrixUserMeta}>
-                          @{user.username} ·{' '}
-                          <span className={roleBadgeClass(user.role)}>
-                            {ROLE_LABELS[user.role] || user.role}
-                          </span>
-                        </span>
-                      </div>
-                    </td>
-                    {PERMISSION_DEFINITIONS.map((def) => {
-                      const locked = isMatrixCellLocked(user, def.key);
-                      const checked = user.role === 'SUPER_ADMIN' ? true : eff[def.key];
-                      const busy = savingCell === `${user.id}:${def.key}`;
-                      return (
-                        <td key={def.key} className={styles.matrixCell}>
-                          <input
-                            type="checkbox"
-                            className={styles.matrixCheckbox}
-                            checked={checked}
-                            disabled={locked || busy}
-                            onChange={() => handleTogglePermission(user, def.key)}
-                            aria-label={`${user.displayName} - ${def.label}`}
-                            title={locked ? '系統鎖定或超出您自身權限' : def.description}
-                          />
+                  <Fragment key={user.id}>
+                    {showUnassignedHeader && (
+                      <tr className={styles.treeGroupRow}>
+                        <td colSpan={PERMISSION_DEFINITIONS.length + 2}>
+                          尚未指定總幹事的普查人員
                         </td>
-                      );
-                    })}
-                    <td className={styles.matrixCell}>
-                      {user.role !== 'SUPER_ADMIN' ? (
-                        <button
-                          type="button"
-                          className={styles.resetRowBtn}
-                          onClick={() => handleResetRowPermissions(user)}
-                          title="重設為角色預設權限"
-                          aria-label={`重設 ${user.displayName} 為預設權限`}
-                        >
-                          <RotateCcw size={15} aria-hidden="true" />
-                        </button>
-                      ) : (
-                        <span className={styles.matrixLockedHint}>固定</span>
-                      )}
-                    </td>
-                  </tr>
+                      </tr>
+                    )}
+                    <tr
+                      className={
+                        depth === 1
+                          ? styles.treeChildRow
+                          : user.role === 'MANAGER'
+                            ? styles.treeManagerRow
+                            : undefined
+                      }
+                    >
+                      <td className={styles.stickyCol}>
+                        <div className={depth === 1 ? styles.treeBranchMatrix : styles.matrixUser}>
+                          {depth === 1 && (
+                            <span className={styles.treeGlyph} aria-hidden="true">
+                              {isLastChild ? '└─' : '├─'}
+                            </span>
+                          )}
+                          <div className={styles.matrixUser}>
+                            <strong>
+                              {user.displayName}
+                              {user.role === 'MANAGER' && (
+                                <span className={styles.managerTeamCount}>帶領 {childCount} 位</span>
+                              )}
+                            </strong>
+                            <span className={styles.matrixUserMeta}>
+                              @{user.username} ·{' '}
+                              <span className={roleBadgeClass(user.role)}>
+                                {ROLE_LABELS[user.role] || user.role}
+                              </span>
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      {PERMISSION_DEFINITIONS.map((def) => {
+                        const locked = isMatrixCellLocked(user, def.key);
+                        const checked = user.role === 'SUPER_ADMIN' ? true : eff[def.key];
+                        const busy = savingCell === `${user.id}:${def.key}`;
+                        return (
+                          <td key={def.key} className={styles.matrixCell}>
+                            <input
+                              type="checkbox"
+                              className={styles.matrixCheckbox}
+                              checked={checked}
+                              disabled={locked || busy}
+                              onChange={() => handleTogglePermission(user, def.key)}
+                              aria-label={`${user.displayName} - ${def.label}`}
+                              title={locked ? '系統鎖定或超出您自身權限' : def.description}
+                            />
+                          </td>
+                        );
+                      })}
+                      <td className={styles.matrixCell}>
+                        {user.role !== 'SUPER_ADMIN' ? (
+                          <button
+                            type="button"
+                            className={styles.resetRowBtn}
+                            onClick={() => handleResetRowPermissions(user)}
+                            title="重設為角色預設權限"
+                            aria-label={`重設 ${user.displayName} 為預設權限`}
+                          >
+                            <RotateCcw size={15} aria-hidden="true" />
+                          </button>
+                        ) : (
+                          <span className={styles.matrixLockedHint}>固定</span>
+                        )}
+                      </td>
+                    </tr>
+                  </Fragment>
                 );
               })}
             </tbody>

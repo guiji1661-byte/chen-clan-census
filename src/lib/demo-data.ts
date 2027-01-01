@@ -794,6 +794,7 @@ export function getDemoStaffRoster() {
       {
         id: 'demo-staff-1',
         displayName: '示範普查員甲',
+        managerId: 'demo-staff-2',
         managerName: '示範總幹事',
         surveyed: 6,
         areas: [
@@ -804,6 +805,7 @@ export function getDemoStaffRoster() {
       {
         id: 'demo-staff-3',
         displayName: '示範普查員乙',
+        managerId: 'demo-staff-2',
         managerName: '示範總幹事',
         surveyed: 3,
         areas: [

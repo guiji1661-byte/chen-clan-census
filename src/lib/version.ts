@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v1.13.1';
+export const APP_VERSION = 'v1.14.0';
 
 export interface ChangelogEntry {
   version: string;
@@ -8,6 +8,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.14.0',
+    date: '2027-01-01',
+    title: '使用者高低權限樹狀編組與總幹事個人團隊進度',
+    items: [
+      '管理後台「帳號與區域」（桌面表格／手機卡片）與「權限矩陣」改依角色權限由高至低排列（系統管理員 → 管理員 → 董事長 → 編輯人員 → 普查總幹事 → 普查人員），並以樹狀編組在各總幹事下方縮排呈現帶領的普查人員與人數統計。',
+      '首頁總覽的「普查總幹事與普查人員負責縣市」同步改為樹狀編組，明確呈現每組總幹事帶領幾位普查員及各負責縣市。',
+      '普查總幹事登入後，首頁新增「我的團隊與個人普查進度」，一次呈現本人已普查筆數、團隊合計筆數，以及每位歸屬普查人員的名單、負責縣市與進度。',
+    ],
+  },
   {
     version: 'v1.13.1',
     date: '2027-01-01',

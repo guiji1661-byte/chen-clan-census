@@ -59,8 +59,14 @@ interface ManagerData {
   totalMembers: number;
   surveyed: number;
   pending: number;
+  mySurveyed: number;
   editableLabels: string[];
-  team: { id: string; displayName: string; surveyed: number; areas: string }[];
+  team: {
+    id: string;
+    displayName: string;
+    surveyed: number;
+    areas: StaffAreaChip[];
+  }[];
 }
 
 interface VolunteerData {
@@ -142,7 +148,7 @@ async function getManagerDashboard(
   const areaWhere = buildAreaWhere(assignments);
   const editableLabels = assignments.map((a) => (a.district ? `${a.city}${a.district}` : a.city));
 
-  const [totalMembers, statusCounts, teamMembers] = await Promise.all([
+  const [totalMembers, statusCounts, mySurveyed, teamMembers] = await Promise.all([
     areaWhere ? prisma.member.count({ where: areaWhere }) : Promise.resolve(0),
     areaWhere
       ? prisma.member.groupBy({
@@ -151,9 +157,12 @@ async function getManagerDashboard(
           _count: true,
         })
       : Promise.resolve([]),
+    prisma.member.count({ where: { surveyedById: managerId } }),
     prisma.user.findMany({
       where: {
         role: 'VOLUNTEER',
+        status: 'ACTIVE',
+        username: { not: 'demo' },
         managerId,
       },
       include: {
@@ -171,24 +180,40 @@ async function getManagerDashboard(
     statusMap[s.surveyStatus] = s._count;
   }
   const surveyed = totalMembers - (statusMap['PENDING'] || 0);
+  const fmt = (a: { city: string; district: string | null }) =>
+    a.district ? `${a.city}${a.district}` : a.city;
+  const inheritedKeys = new Set(assignments.map((a) => `${a.city}||${a.district || ''}`));
+  const hasInherited = assignments.length > 0;
 
   return {
     totalMembers,
     surveyed,
     pending: statusMap['PENDING'] || 0,
+    mySurveyed,
     editableLabels,
     team: teamMembers.map((u) => {
-      const extra = u.assignments
-        .map((a) => (a.district ? `${a.city}${a.district}` : a.city))
-        .filter((label) => !editableLabels.includes(label));
-      const areaParts: string[] = [];
-      if (editableLabels.length > 0) areaParts.push(`${editableLabels.join('、')}（繼承）`);
-      if (extra.length > 0) areaParts.push(`${extra.join('、')}（額外）`);
+      const chips: StaffAreaChip[] = assignments.map((a) => ({
+        city: a.city,
+        district: a.district,
+        label: fmt(a),
+        source: 'inherited',
+      }));
+      for (const a of u.assignments) {
+        const k = `${a.city}||${a.district || ''}`;
+        if (!inheritedKeys.has(k)) {
+          chips.push({
+            city: a.city,
+            district: a.district,
+            label: fmt(a),
+            source: hasInherited ? 'extra' : 'direct',
+          });
+        }
+      }
       return {
         id: u.id,
         displayName: u.displayName,
         surveyed: u._count.surveyedMembers,
-        areas: areaParts.join('、') || '尚未設定',
+        areas: chips,
       };
     }),
   };
@@ -246,6 +271,7 @@ interface StaffRosterData {
   volunteers: {
     id: string;
     displayName: string;
+    managerId: string | null;
     managerName: string | null;
     surveyed: number;
     areas: StaffAreaChip[];
@@ -274,6 +300,7 @@ async function getStaffRoster(): Promise<StaffRosterData> {
       select: {
         id: true,
         displayName: true,
+        managerId: true,
         assignments: { select: { city: true, district: true } },
         manager: {
           select: {
@@ -327,6 +354,7 @@ async function getStaffRoster(): Promise<StaffRosterData> {
     return {
       id: v.id,
       displayName: v.displayName,
+      managerId: v.managerId,
       managerName: v.manager?.displayName || null,
       surveyed: v._count.surveyedMembers,
       areas: chips,
@@ -372,7 +400,11 @@ export default async function DashboardPage() {
         <>
           {(role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'CHAIRMAN' || role === 'EDITOR') && <AdminDashboard />}
           {role === 'MANAGER' && (
-            <ManagerDashboard managerId={user.id} assignments={editableAssignments} />
+            <ManagerDashboard
+              managerId={user.id}
+              managerName={user.displayName}
+              assignments={editableAssignments}
+            />
           )}
           {role === 'VOLUNTEER' && (
             <VolunteerDashboard
@@ -480,64 +512,119 @@ async function StaffAssignmentsContent({ isDemo }: { isDemo: boolean }) {
     return <p className={styles.emptyState}>尚未設定啟用中的普查總幹事或普查人員</p>;
   }
 
+  const managerIds = new Set(roster.managers.map((m) => m.id));
+  const childrenByManager = new Map<string, StaffRosterData['volunteers']>();
+  const unassignedVolunteers: StaffRosterData['volunteers'] = [];
+
+  for (const v of roster.volunteers) {
+    if (v.managerId && managerIds.has(v.managerId)) {
+      const list = childrenByManager.get(v.managerId) || [];
+      list.push(v);
+      childrenByManager.set(v.managerId, list);
+    } else {
+      unassignedVolunteers.push(v);
+    }
+  }
+
   return (
     <div className={styles.rosterGroups}>
-      {roster.managers.length > 0 && (
-        <div className={styles.rosterGroup}>
-          <h3 className={styles.rosterGroupTitle}>
-            普查總幹事（{roster.managers.length} 位）
-          </h3>
-          <div className={styles.rosterGrid}>
-            {roster.managers.map((m) => (
-              <div key={m.id} className={styles.rosterCard}>
-                <div className={styles.rosterCardHead}>
-                  <div className={styles.rosterIdentity}>
-                    <strong className={styles.rosterName}>{m.displayName}</strong>
-                    <span className={styles.rosterRoleManager}>總幹事</span>
-                  </div>
-                  <span className={styles.rosterMeta}>
-                    轄下 {m.volunteerCount} 人 · 已普查 {m.surveyed} 筆
-                  </span>
-                </div>
-                <div className={styles.areaChipRow}>
-                  {m.areas.length > 0 ? (
-                    m.areas.map((a) => (
-                      <Link
-                        key={`${m.id}-${a.label}`}
-                        href={`/members?city=${encodeURIComponent(a.city)}`}
-                        className={styles.areaChip}
-                      >
-                        <MapPin size={13} aria-hidden="true" />
-                        {a.label}
-                      </Link>
-                    ))
-                  ) : (
-                    <span className={styles.areaUnset}>尚未設定負責縣市</span>
-                  )}
-                </div>
+      {roster.managers.map((m) => {
+        const children = childrenByManager.get(m.id) || [];
+        return (
+          <div key={m.id} className={styles.rosterTreeCard}>
+            <div className={styles.rosterCardHead}>
+              <div className={styles.rosterIdentity}>
+                <strong className={styles.rosterName}>{m.displayName}</strong>
+                <span className={styles.rosterRoleManager}>總幹事</span>
+                <span className={styles.rosterCountPill}>帶領 {children.length} 位</span>
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+              <span className={styles.rosterMeta}>已普查 {m.surveyed} 筆</span>
+            </div>
+            <div className={styles.areaChipRow}>
+              {m.areas.length > 0 ? (
+                m.areas.map((a) => (
+                  <Link
+                    key={`${m.id}-${a.label}`}
+                    href={`/members?city=${encodeURIComponent(a.city)}`}
+                    className={styles.areaChip}
+                  >
+                    <MapPin size={13} aria-hidden="true" />
+                    {a.label}
+                  </Link>
+                ))
+              ) : (
+                <span className={styles.areaUnset}>尚未設定負責縣市</span>
+              )}
+            </div>
 
-      {roster.volunteers.length > 0 && (
+            {children.length > 0 && (
+              <div className={styles.rosterChildren}>
+                {children.map((v, idx) => (
+                  <div key={v.id} className={styles.rosterChildRow}>
+                    <span className={styles.rosterTreeGlyph} aria-hidden="true">
+                      {idx === children.length - 1 ? '└─' : '├─'}
+                    </span>
+                    <div className={styles.rosterChildContent}>
+                      <div className={styles.rosterCardHead}>
+                        <div className={styles.rosterIdentity}>
+                          <strong className={styles.rosterChildName}>{v.displayName}</strong>
+                          <span className={styles.rosterRoleVolunteer}>普查員</span>
+                        </div>
+                        <span className={styles.rosterMeta}>已普查 {v.surveyed} 筆</span>
+                      </div>
+                      <div className={styles.areaChipRow}>
+                        {v.areas.length > 0 ? (
+                          v.areas.map((a) => (
+                            <Link
+                              key={`${v.id}-${a.label}-${a.source}`}
+                              href={`/members?city=${encodeURIComponent(a.city)}`}
+                              className={
+                                a.source === 'extra'
+                                  ? styles.areaChipExtra
+                                  : styles.areaChip
+                              }
+                              title={
+                                a.source === 'inherited'
+                                  ? '繼承自所屬總幹事'
+                                  : a.source === 'extra'
+                                    ? '額外指派縣市'
+                                    : undefined
+                              }
+                            >
+                              <MapPin size={13} aria-hidden="true" />
+                              {a.label}
+                              {a.source === 'extra' && (
+                                <span className={styles.areaSourceTag}>額外</span>
+                              )}
+                            </Link>
+                          ))
+                        ) : (
+                          <span className={styles.areaUnset}>尚未設定負責縣市</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+
+      {unassignedVolunteers.length > 0 && (
         <div className={styles.rosterGroup}>
           <h3 className={styles.rosterGroupTitle}>
-            普查人員（{roster.volunteers.length} 位）
+            尚未指定總幹事的普查人員（{unassignedVolunteers.length} 位）
           </h3>
           <div className={styles.rosterGrid}>
-            {roster.volunteers.map((v) => (
+            {unassignedVolunteers.map((v) => (
               <div key={v.id} className={styles.rosterCard}>
                 <div className={styles.rosterCardHead}>
                   <div className={styles.rosterIdentity}>
                     <strong className={styles.rosterName}>{v.displayName}</strong>
                     <span className={styles.rosterRoleVolunteer}>普查員</span>
                   </div>
-                  <span className={styles.rosterMeta}>
-                    {v.managerName ? `總幹事：${v.managerName} · ` : ''}
-                    已普查 {v.surveyed} 筆
-                  </span>
+                  <span className={styles.rosterMeta}>已普查 {v.surveyed} 筆</span>
                 </div>
                 <div className={styles.areaChipRow}>
                   {v.areas.length > 0 ? (
@@ -545,24 +632,10 @@ async function StaffAssignmentsContent({ isDemo }: { isDemo: boolean }) {
                       <Link
                         key={`${v.id}-${a.label}-${a.source}`}
                         href={`/members?city=${encodeURIComponent(a.city)}`}
-                        className={
-                          a.source === 'extra'
-                            ? styles.areaChipExtra
-                            : styles.areaChip
-                        }
-                        title={
-                          a.source === 'inherited'
-                            ? '繼承自所屬總幹事'
-                            : a.source === 'extra'
-                              ? '額外指派縣市'
-                              : undefined
-                        }
+                        className={styles.areaChip}
                       >
                         <MapPin size={13} aria-hidden="true" />
                         {a.label}
-                        {a.source === 'extra' && (
-                          <span className={styles.areaSourceTag}>額外</span>
-                        )}
                       </Link>
                     ))
                   ) : (
@@ -713,12 +786,16 @@ async function AdminDashboard() {
 
 async function ManagerDashboard({
   managerId,
+  managerName,
   assignments,
 }: {
   managerId: string;
+  managerName: string;
   assignments: { city: string; district: string | null }[];
 }) {
   const data = await getManagerDashboard(managerId, assignments);
+  const teamVolSurveyed = data.team.reduce((acc, m) => acc + m.surveyed, 0);
+  const teamTotalSurveyed = data.mySurveyed + teamVolSurveyed;
 
   return (
     <>
@@ -802,25 +879,99 @@ async function ManagerDashboard({
       </div>
 
       <div className={styles.section}>
-        <h2 className={styles.sectionTitle}>轄下普查人員進度</h2>
-        {data.team.length > 0 ? (
-          <div className={styles.teamList}>
-            {data.team.map((member) => (
-              <div key={member.id} className={styles.teamCard}>
-                <div>
-                  <div className={styles.teamName}>{member.displayName}</div>
-                  <div className={styles.teamProgress}>可編修縣市：{member.areas}</div>
-                </div>
-                <div className={styles.teamProgress}>已普查 {member.surveyed} 筆</div>
-              </div>
-            ))}
+        <h2 className={styles.sectionTitle}>我的團隊與個人普查進度</h2>
+        <div className={styles.rosterTreeCard}>
+          <div className={styles.rosterCardHead}>
+            <div className={styles.rosterIdentity}>
+              <strong className={styles.rosterName}>{managerName}</strong>
+              <span className={styles.rosterRoleManager}>我 · 總幹事</span>
+              <span className={styles.rosterCountPill}>帶領 {data.team.length} 位</span>
+            </div>
+            <span className={styles.rosterMeta}>
+              本人已普查 <strong>{data.mySurveyed}</strong> 筆
+            </span>
           </div>
-        ) : (
-          <p className={styles.emptyState}>尚未新增轄下普查人員</p>
-        )}
+          <div className={styles.areaChipRow}>
+            {assignments.length > 0 ? (
+              assignments.map((a) => {
+                const label = a.district ? `${a.city}${a.district}` : a.city;
+                return (
+                  <Link
+                    key={`self-${label}`}
+                    href={`/members?city=${encodeURIComponent(a.city)}`}
+                    className={styles.areaChip}
+                  >
+                    <MapPin size={13} aria-hidden="true" />
+                    {label}
+                  </Link>
+                );
+              })
+            ) : (
+              <span className={styles.areaUnset}>尚未設定負責縣市</span>
+            )}
+          </div>
+          <p className={styles.assignedHint} style={{ marginTop: 4 }}>
+            團隊合計已普查 <strong>{teamTotalSurveyed}</strong> 筆（本人 {data.mySurveyed} 筆 ＋ 轄下普查員 {teamVolSurveyed} 筆）
+          </p>
+
+          {data.team.length > 0 ? (
+            <div className={styles.rosterChildren}>
+              {data.team.map((member, idx) => (
+                <div key={member.id} className={styles.rosterChildRow}>
+                  <span className={styles.rosterTreeGlyph} aria-hidden="true">
+                    {idx === data.team.length - 1 ? '└─' : '├─'}
+                  </span>
+                  <div className={styles.rosterChildContent}>
+                    <div className={styles.rosterCardHead}>
+                      <div className={styles.rosterIdentity}>
+                        <strong className={styles.rosterChildName}>{member.displayName}</strong>
+                        <span className={styles.rosterRoleVolunteer}>普查員</span>
+                      </div>
+                      <span className={styles.rosterMeta}>已普查 {member.surveyed} 筆</span>
+                    </div>
+                    <div className={styles.areaChipRow}>
+                      {member.areas.length > 0 ? (
+                        member.areas.map((a) => (
+                          <Link
+                            key={`${member.id}-${a.label}-${a.source}`}
+                            href={`/members?city=${encodeURIComponent(a.city)}`}
+                            className={
+                              a.source === 'extra'
+                                ? styles.areaChipExtra
+                                : styles.areaChip
+                            }
+                            title={
+                              a.source === 'inherited'
+                                ? '繼承自您'
+                                : a.source === 'extra'
+                                  ? '額外指派縣市'
+                                  : undefined
+                            }
+                          >
+                            <MapPin size={13} aria-hidden="true" />
+                            {a.label}
+                            {a.source === 'extra' && (
+                              <span className={styles.areaSourceTag}>額外</span>
+                            )}
+                          </Link>
+                        ))
+                      ) : (
+                        <span className={styles.areaUnset}>尚未設定負責縣市</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className={styles.assignedHint} style={{ marginTop: 8 }}>
+              目前尚未新增歸屬您的普查人員，可點擊下方按鈕建立。
+            </p>
+          )}
+        </div>
         <div style={{ marginTop: 'var(--spacing-md)' }}>
           <Link href="/admin" className={styles.quickActionBtn}>
-            管理普查人員 →
+            管理轄下普查人員 →
           </Link>
         </div>
       </div>
