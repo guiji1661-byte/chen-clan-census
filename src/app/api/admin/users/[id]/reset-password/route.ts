@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
-import { withAdmin } from '@/lib/auth/middleware';
+import { withManager } from '@/lib/auth/middleware';
 import { hashPassword } from '@/lib/auth/password';
 import { logAudit } from '@/lib/audit';
 
@@ -13,17 +13,13 @@ function generateTempPassword(): string {
   return result;
 }
 
-// POST /api/admin/users/[id]/reset-password — 重設使用者密碼
-export const POST = withAdmin(async (
-  request: NextRequest,
-  session,
-) => {
+// POST /api/admin/users/[id]/reset-password — 重設使用者密碼（總幹事僅可重設所屬普查人員）
+export const POST = withManager(async (request: NextRequest, session) => {
   const url = new URL(request.url);
   const segments = url.pathname.split('/');
   const id = segments[segments.length - 2]; // .../[id]/reset-password
 
   try {
-    // 允許管理員自訂密碼，或自動產生
     let newPassword: string;
     try {
       const body = await request.json();
@@ -31,16 +27,19 @@ export const POST = withAdmin(async (
         ? body.newPassword
         : generateTempPassword();
     } catch {
-      // 沒有 body 或解析失敗 → 自動產生
       newPassword = generateTempPassword();
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id },
-    });
-
+    const user = await prisma.user.findUnique({ where: { id } });
     if (!user) {
       return NextResponse.json({ error: '使用者不存在' }, { status: 404 });
+    }
+
+    if (
+      session.user.role === 'MANAGER' &&
+      (user.role !== 'VOLUNTEER' || user.managerId !== session.user.id)
+    ) {
+      return NextResponse.json({ error: '您僅能重設所屬普查人員的密碼' }, { status: 403 });
     }
 
     const passwordHash = await hashPassword(newPassword);
@@ -54,9 +53,7 @@ export const POST = withAdmin(async (
     });
 
     // 刪除該使用者所有 session（強制重新登入）
-    await prisma.session.deleteMany({
-      where: { userId: id },
-    });
+    await prisma.session.deleteMany({ where: { userId: id } });
 
     const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
     await logAudit({

@@ -1,20 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionToken, validateSession } from './session';
 
-type SessionUser = {
-  user: {
+export interface AreaAssignment {
+  city: string;
+  district: string | null;
+}
+
+export interface SessionUserData {
+  id: string;
+  username: string;
+  displayName: string;
+  role: string;
+  status: string;
+  managerId: string | null;
+  assignments: {
     id: string;
-    username: string;
+    userId: string;
+    city: string;
+    district: string | null;
+  }[];
+  manager?: {
+    id: string;
     displayName: string;
-    role: string;
-    status: string;
     assignments: {
       id: string;
       userId: string;
       city: string;
       district: string | null;
     }[];
-  };
+  } | null;
+}
+
+type SessionUser = {
+  user: SessionUserData;
 };
 
 type AuthHandler = (
@@ -61,7 +79,7 @@ export function withAdmin(handler: AuthHandler) {
   });
 }
 
-/** 管理員 或 總幹事 */
+/** 管理員 或 普查總幹事 */
 export function withManager(handler: AuthHandler) {
   return withAuth(async (request, session) => {
     if (session.user.role !== 'ADMIN' && session.user.role !== 'MANAGER') {
@@ -73,10 +91,69 @@ export function withManager(handler: AuthHandler) {
 
 /**
  * 判斷是否有全局檢視權限（可看所有區域資料）
- * ADMIN、CHAIRMAN、EDITOR 都具有全局檢視權
+ * 系統內所有登入角色皆可檢視全部縣市名單
  */
 export function hasGlobalView(role: string): boolean {
+  return ['ADMIN', 'CHAIRMAN', 'EDITOR', 'MANAGER', 'VOLUNTEER'].includes(role);
+}
+
+/**
+ * 判斷是否可編修全部縣市（不受區域限制）
+ */
+export function hasGlobalEditAccess(role: string): boolean {
   return role === 'ADMIN' || role === 'CHAIRMAN' || role === 'EDITOR';
+}
+
+/**
+ * 取得使用者實際可編修的區域清單（含普查人員繼承自普查總幹事的縣市）
+ */
+export function getEffectiveEditableAssignments(user: {
+  role: string;
+  assignments: AreaAssignment[];
+  manager?: { assignments: AreaAssignment[] } | null;
+}): AreaAssignment[] {
+  const combined: AreaAssignment[] = [];
+  const seen = new Set<string>();
+
+  const pushUnique = (a: AreaAssignment) => {
+    const key = `${a.city}||${a.district || ''}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    combined.push({ city: a.city, district: a.district || null });
+  };
+
+  if (user.role === 'VOLUNTEER' && user.manager?.assignments) {
+    for (const a of user.manager.assignments) {
+      pushUnique(a);
+    }
+  }
+
+  for (const a of user.assignments) {
+    pushUnique(a);
+  }
+
+  return combined;
+}
+
+/**
+ * 判斷使用者是否可編修指定縣市/區域的宗親資料
+ */
+export function canEditMember(
+  user: {
+    role: string;
+    assignments: AreaAssignment[];
+    manager?: { assignments: AreaAssignment[] } | null;
+  },
+  member: { city: string; district: string | null }
+): boolean {
+  if (hasGlobalEditAccess(user.role)) return true;
+
+  const editable = getEffectiveEditableAssignments(user);
+  return editable.some((a) => {
+    if (a.city !== member.city) return false;
+    if (a.district && a.district !== member.district) return false;
+    return true;
+  });
 }
 
 /**
@@ -97,7 +174,7 @@ export function hasDeleteAccess(role: string): boolean {
 
 /**
  * 判斷是否有管理權限（使用者管理、系統設定）
- * 僅 ADMIN
+ * ADMIN 或 MANAGER（總幹事僅管理所屬普查人員）
  */
 export function hasAdminAccess(role: string): boolean {
   return role === 'ADMIN';

@@ -1,14 +1,29 @@
 import { NextResponse } from 'next/server';
-import { withAuth } from '@/lib/auth/middleware';
+import {
+  withAuth,
+  getEffectiveEditableAssignments,
+  hasGlobalEditAccess,
+} from '@/lib/auth/middleware';
 
 export const GET = withAuth(async (_request, session) => {
+  const { user } = session;
   return NextResponse.json({
     user: {
-      id: session.user.id,
-      username: session.user.username,
-      displayName: session.user.displayName,
-      role: session.user.role,
-      assignments: session.user.assignments,
+      id: user.id,
+      username: user.username,
+      displayName: user.displayName,
+      role: user.role,
+      managerId: user.managerId,
+      manager: user.manager
+        ? {
+            id: user.manager.id,
+            displayName: user.manager.displayName,
+            assignments: user.manager.assignments,
+          }
+        : null,
+      assignments: user.assignments,
+      editableAssignments: getEffectiveEditableAssignments(user),
+      hasGlobalEdit: hasGlobalEditAccess(user.role),
     },
   });
 });

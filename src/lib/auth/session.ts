@@ -42,6 +42,13 @@ export async function validateSession(token: string) {
       user: {
         include: {
           assignments: true,
+          manager: {
+            select: {
+              id: true,
+              displayName: true,
+              assignments: true,
+            },
+          },
         },
       },
     },

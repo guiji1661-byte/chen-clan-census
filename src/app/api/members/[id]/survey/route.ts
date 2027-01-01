@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
-import { withAuth, hasGlobalView } from '@/lib/auth/middleware';
+import { withAuth, canEditMember } from '@/lib/auth/middleware';
 import { logAudit } from '@/lib/audit';
 
-// POST /api/members/[id]/survey — 更新普查狀態
+// POST /api/members/[id]/survey — 更新普查狀態（僅限可編修的縣市）
 export const POST = withAuth(async (request: NextRequest, session) => {
   try {
     const url = new URL(request.url);
@@ -17,16 +17,8 @@ export const POST = withAuth(async (request: NextRequest, session) => {
       return NextResponse.json({ error: '找不到此宗親' }, { status: 404 });
     }
 
-    // 檢查區域權限（ADMIN 和 CHAIRMAN 有全局權限）
-    if (!hasGlobalView(session.user.role)) {
-      const hasAccess = session.user.assignments.some((a) => {
-        if (a.city !== existing.city) return false;
-        if (a.district && a.district !== existing.district) return false;
-        return true;
-      });
-      if (!hasAccess) {
-        return NextResponse.json({ error: '無此區域權限' }, { status: 403 });
-      }
+    if (!canEditMember(session.user, existing)) {
+      return NextResponse.json({ error: '您僅能編修所負責縣市內的名單' }, { status: 403 });
     }
 
     const body = await request.json();
@@ -74,7 +66,7 @@ export const POST = withAuth(async (request: NextRequest, session) => {
       },
     });
 
-    return NextResponse.json({ member });
+    return NextResponse.json({ member, canEdit: true });
   } catch (error) {
     console.error('Survey POST error:', error);
     return NextResponse.json({ error: '伺服器錯誤' }, { status: 500 });

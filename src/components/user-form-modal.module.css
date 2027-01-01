@@ -15,8 +15,8 @@
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-xl);
   width: 100%;
-  max-width: 560px;
-  max-height: 90vh;
+  max-width: 640px;
+  max-height: 92vh;
   overflow-y: auto;
   animation: slideUp 0.25s ease;
 }
@@ -100,23 +100,168 @@
   cursor: pointer;
 }
 
-/* ── Area Selector ────────────────────────────────────── */
+.readonlyBox {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-secondary);
+  color: var(--color-text-primary);
+  font-weight: 600;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+}
+
+/* ── Inherited Box ────────────────────────────────────── */
+.inheritedBox {
+  margin-top: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--color-secondary-light);
+  border: 1px solid rgba(46, 125, 106, 0.25);
+  border-radius: var(--radius-md);
+}
+
+.inheritedTitle {
+  font-size: calc(var(--font-size-base) * 0.8);
+  font-weight: 700;
+  color: var(--color-secondary);
+  margin-bottom: var(--spacing-xs);
+}
+
+.inheritedTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--spacing-sm);
+  background: var(--color-surface);
+  color: var(--color-secondary);
+  border: 1px solid var(--color-secondary);
+  border-radius: var(--radius-full);
+  font-size: calc(var(--font-size-base) * 0.78);
+  font-weight: 600;
+}
+
+/* ── City Checkboxes ──────────────────────────────────── */
 .areaSection {
   margin-top: var(--spacing-md);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--color-border-light);
+}
+
+.areaHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-xs);
 }
 
 .areaSectionTitle {
   font-size: calc(var(--font-size-base) * 0.9);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-text-primary);
+}
+
+.areaQuickActions {
+  display: inline-flex;
+  gap: var(--spacing-xs);
+}
+
+.quickBtn {
+  min-height: 36px;
+  padding: 2px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: calc(var(--font-size-base) * 0.75);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quickBtn:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.helperText {
+  font-size: calc(var(--font-size-base) * 0.78);
+  color: var(--color-text-secondary);
   margin-bottom: var(--spacing-sm);
+  line-height: 1.5;
+}
+
+.cityCheckGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: var(--spacing-xs);
+}
+
+.cityCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: calc(var(--font-size-base) * 0.8);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.cityCheck:hover {
+  background: var(--color-surface-hover);
+}
+
+.cityCheck input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cityCheckActive {
+  composes: cityCheck;
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+  font-weight: 600;
+}
+
+.cityCheckInherited {
+  composes: cityCheck;
+  border-color: var(--color-secondary);
+  background: var(--color-secondary-light);
+  color: var(--color-secondary);
+  cursor: not-allowed;
+  font-weight: 600;
+}
+
+.cityCheckInherited input {
+  accent-color: var(--color-secondary);
+  cursor: not-allowed;
+}
+
+.inheritedMini {
+  margin-left: auto;
+  font-size: calc(var(--font-size-base) * 0.62);
+  font-weight: 700;
+  color: var(--color-secondary);
+}
+
+.legacyBox {
+  margin-top: var(--spacing-md);
 }
 
 .areaRow {
   display: flex;
   align-items: center;
-  gap: var(--spacing-sm);
-  margin-bottom: var(--spacing-sm);
+  gap: var(--spacing-xs);
   flex-wrap: wrap;
 }
 
@@ -125,10 +270,10 @@
   align-items: center;
   gap: var(--spacing-xs);
   padding: var(--spacing-xs) var(--spacing-sm);
-  background: var(--color-secondary-light);
-  color: var(--color-secondary);
+  background: var(--color-surface-secondary);
+  color: var(--color-text-primary);
   border-radius: var(--radius-full);
-  font-size: calc(var(--font-size-base) * 0.8);
+  font-size: calc(var(--font-size-base) * 0.78);
   font-weight: 500;
 }
 
@@ -140,55 +285,14 @@
   height: 20px;
   border: none;
   background: none;
-  color: var(--color-secondary);
+  color: var(--color-text-secondary);
   cursor: pointer;
   font-size: calc(var(--font-size-base) * 0.8);
   border-radius: var(--radius-full);
-  min-width: 20px;
-  min-height: 20px;
 }
 
 .removeAreaBtn:hover {
-  background: rgba(46, 125, 106, 0.2);
-}
-
-.addAreaRow {
-  display: flex;
-  gap: var(--spacing-sm);
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.addAreaSelect {
-  padding: var(--spacing-xs) var(--spacing-sm);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  font-size: calc(var(--font-size-base) * 0.9);
-  min-height: 48px;
-  cursor: pointer;
-}
-
-.addAreaBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 48px;
-  min-height: 48px;
-  padding: var(--spacing-xs) var(--spacing-sm);
-  border: 1px solid var(--color-secondary);
-  border-radius: var(--radius-md);
-  background: var(--color-secondary-light);
-  color: var(--color-secondary);
-  font-size: calc(var(--font-size-base) * 0.85);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-
-.addAreaBtn:hover {
-  background: var(--color-secondary);
-  color: #fff;
+  background: var(--color-border);
 }
 
 /* ── Footer ───────────────────────────────────────────── */

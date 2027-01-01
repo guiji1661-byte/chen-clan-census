@@ -8,6 +8,22 @@
   margin-bottom: var(--spacing-lg);
 }
 
+.scopeBanner {
+  padding: var(--spacing-sm) var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+  background: var(--color-secondary-light);
+  border: 1px solid rgba(46, 125, 106, 0.25);
+  border-radius: var(--radius-md);
+  font-size: calc(var(--font-size-base) * 0.85);
+  color: var(--color-text-primary);
+  line-height: 1.5;
+}
+
+.scopeNote {
+  color: var(--color-text-secondary);
+  margin-left: var(--spacing-xs);
+}
+
 .toolbar {
   display: flex;
   align-items: center;

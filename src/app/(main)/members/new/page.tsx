@@ -1,20 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Save } from 'lucide-react';
 import styles from './page.module.css';
 
-const CITIES = [
-  '台北市', '新北市', '桃園市', '台中市', '台南市', '高雄市',
-  '基隆市', '新竹市', '嘉義市', '新竹縣', '苗栗縣', '彰化縣',
-  '南投縣', '雲林縣', '嘉義縣', '屏東縣', '宜蘭縣', '花蓮縣',
+const ALL_CITIES = [
+  '基隆市', '台北市', '新北市', '桃園市', '新竹市', '新竹縣',
+  '苗栗縣', '台中市', '彰化縣', '南投縣', '雲林縣', '嘉義市',
+  '嘉義縣', '台南市', '高雄市', '屏東縣', '宜蘭縣', '花蓮縣',
   '台東縣', '澎湖縣', '金門縣', '連江縣',
 ];
 
 export default function NewMemberPage() {
   const router = useRouter();
+
+  const [allowedCities, setAllowedCities] = useState<string[]>(ALL_CITIES);
+  const [restricted, setRestricted] = useState(false);
 
   const [name, setName] = useState('');
   const [postalCode, setPostalCode] = useState('');
@@ -27,6 +30,25 @@ export default function NewMemberPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    fetch('/api/me')
+      .then((r) => r.json())
+      .then((data: {
+        user?: {
+          hasGlobalEdit?: boolean;
+          editableAssignments?: { city: string; district: string | null }[];
+        };
+      }) => {
+        if (data.user && !data.user.hasGlobalEdit) {
+          const cities = [...new Set((data.user.editableAssignments || []).map((a) => a.city))];
+          setRestricted(true);
+          setAllowedCities(cities);
+          if (cities.length === 1) setCity(cities[0]);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,10 +93,16 @@ export default function NewMemberPage() {
   return (
     <div className={styles.page}>
       <Link href="/members" className={styles.backLink}>
-        <ArrowLeft size={18} /> 返回名單
+        <ArrowLeft size={18} aria-hidden="true" /> 返回名單
       </Link>
 
       <h1 className={styles.pageTitle}>新增宗親</h1>
+
+      {restricted && allowedCities.length === 0 && (
+        <p className={styles.errorMsg} role="alert">
+          您目前尚未被分配任何可編修縣市，無法新增宗親資料。請聯繫普查總幹事或系統管理員。
+        </p>
+      )}
 
       <form className={styles.form} onSubmit={handleSubmit}>
         <div className={styles.fieldGroup}>
@@ -113,9 +141,10 @@ export default function NewMemberPage() {
               value={city}
               onChange={(e) => setCity(e.target.value)}
               required
+              disabled={restricted && allowedCities.length === 0}
             >
               <option value="">請選擇縣市</option>
-              {CITIES.map((c) => (
+              {allowedCities.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
@@ -179,14 +208,14 @@ export default function NewMemberPage() {
           </div>
         </div>
 
-        {error && <p className={styles.errorMsg}>{error}</p>}
+        {error && <p className={styles.errorMsg} role="alert">{error}</p>}
 
         <button
           type="submit"
           className={styles.submitBtn}
-          disabled={submitting}
+          disabled={submitting || (restricted && allowedCities.length === 0)}
         >
-          <Save size={20} />
+          <Save size={20} aria-hidden="true" />
           {submitting ? '儲存中...' : '儲存'}
         </button>
       </form>

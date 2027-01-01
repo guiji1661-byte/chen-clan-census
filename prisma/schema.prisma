@@ -42,15 +42,19 @@ model User {
   status          UserStatus @default(ACTIVE)
   fontSize        String     @default("20") @map("font_size")
   mustChangePassword Boolean @default(true) @map("must_change_password")
+  managerId       String?    @map("manager_id")
   lastLoginAt     DateTime?  @map("last_login_at")
   createdAt       DateTime   @default(now()) @map("created_at")
   updatedAt       DateTime   @updatedAt @map("updated_at")
 
+  manager         User?      @relation("ManagerVolunteers", fields: [managerId], references: [id], onDelete: SetNull)
+  volunteers      User[]     @relation("ManagerVolunteers")
   sessions        Session[]
   auditEvents     AuditEvent[]  @relation("AuditUser")
   assignments     UserAssignment[]
   surveyedMembers Member[]      @relation("SurveyedBy")
 
+  @@index([managerId])
   @@map("users")
 }
 

@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
-import { withAuth, hasGlobalView } from '@/lib/auth/middleware';
+import { withAuth, canEditMember } from '@/lib/auth/middleware';
 import { logAudit } from '@/lib/audit';
 
-// GET /api/members — 列表查詢（依角色篩選區域）
+// GET /api/members — 列表查詢（所有登入角色皆可檢視全部縣市名單）
 export const GET = withAuth(async (request: NextRequest, session) => {
   try {
     const { searchParams } = new URL(request.url);
@@ -40,22 +40,7 @@ export const GET = withAuth(async (request: NextRequest, session) => {
       where.surveyStatus = status;
     }
 
-    // 依角色篩選區域（ADMIN 和 CHAIRMAN 可看全部）
-    const { role, assignments } = session.user;
-    if (!hasGlobalView(role)) {
-      // MANAGER / VOLUNTEER 只能看自己被分配的區域
-      if (assignments.length === 0) {
-        return NextResponse.json({ members: [], total: 0, page, totalPages: 0 });
-      }
-
-      const areaFilters = assignments.map((a) =>
-        a.district ? { city: a.city, district: a.district } : { city: a.city }
-      );
-
-      where.AND = [{ OR: areaFilters }];
-    }
-
-    const [members, total] = await Promise.all([
+    const [rows, total] = await Promise.all([
       prisma.member.findMany({
         where,
         skip,
@@ -70,6 +55,11 @@ export const GET = withAuth(async (request: NextRequest, session) => {
       prisma.member.count({ where }),
     ]);
 
+    const members = rows.map((m) => ({
+      ...m,
+      canEdit: canEditMember(session.user, m),
+    }));
+
     const totalPages = Math.ceil(total / limit);
 
     return NextResponse.json({ members, total, page, totalPages });
@@ -79,7 +69,7 @@ export const GET = withAuth(async (request: NextRequest, session) => {
   }
 });
 
-// POST /api/members — 新增宗親
+// POST /api/members — 新增宗親（僅限可編修的縣市）
 export const POST = withAuth(async (request: NextRequest, session) => {
   try {
     const body = await request.json();
@@ -93,6 +83,16 @@ export const POST = withAuth(async (request: NextRequest, session) => {
       );
     }
 
+    const trimmedCity = String(city).trim();
+    const trimmedDistrict = district ? String(district).trim() : null;
+
+    if (!canEditMember(session.user, { city: trimmedCity, district: trimmedDistrict })) {
+      return NextResponse.json(
+        { error: '您僅能在所負責的縣市內新增宗親資料' },
+        { status: 403 }
+      );
+    }
+
     const validStatuses = ['PENDING', 'CONFIRMED', 'UPDATED', 'NOT_FOUND', 'WRONG_ADDRESS', 'MOVED', 'NEW'] as const;
     type SurveyStatusValue = (typeof validStatuses)[number];
     const resolvedStatus: SurveyStatusValue =
@@ -101,15 +101,15 @@ export const POST = withAuth(async (request: NextRequest, session) => {
         : 'PENDING';
 
     // 組合完整地址
-    const fullAddress = [postalCode, city, district, village, address]
+    const fullAddress = [postalCode, trimmedCity, trimmedDistrict, village, address]
       .filter(Boolean)
       .join('');
 
     const member = await prisma.member.create({
       data: {
         name: name.trim(),
-        city: city.trim(),
-        district: district?.trim() || null,
+        city: trimmedCity,
+        district: trimmedDistrict,
         village: village?.trim() || null,
         address: address.trim(),
         fullAddress,
@@ -124,7 +124,7 @@ export const POST = withAuth(async (request: NextRequest, session) => {
     await logAudit({
       action: 'MEMBER_CREATED',
       userId: session.user.id,
-      details: { memberId: member.id, name: member.name },
+      details: { memberId: member.id, name: member.name, city: member.city },
     });
 
     return NextResponse.json({ member }, { status: 201 });

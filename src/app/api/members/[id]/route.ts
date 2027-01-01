@@ -1,23 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
-import { withAuth, hasGlobalView, hasDeleteAccess } from '@/lib/auth/middleware';
+import { withAuth, canEditMember, hasDeleteAccess } from '@/lib/auth/middleware';
 import { logAudit } from '@/lib/audit';
 
-// 檢查使用者是否有該成員所在區域的權限
-function hasAreaAccess(
-  session: { user: { role: string; assignments: { city: string; district: string | null }[] } },
-  member: { city: string; district: string | null }
-): boolean {
-  if (hasGlobalView(session.user.role)) return true;
-
-  return session.user.assignments.some((a) => {
-    if (a.city !== member.city) return false;
-    if (a.district && a.district !== member.district) return false;
-    return true;
-  });
-}
-
-// GET /api/members/[id] — 取得單筆宗親
+// GET /api/members/[id] — 取得單筆宗親（所有登入角色皆可檢視）
 export const GET = withAuth(async (request: NextRequest, session) => {
   try {
     const url = new URL(request.url);
@@ -36,18 +22,17 @@ export const GET = withAuth(async (request: NextRequest, session) => {
       return NextResponse.json({ error: '找不到此宗親' }, { status: 404 });
     }
 
-    if (!hasAreaAccess(session, member)) {
-      return NextResponse.json({ error: '無此區域權限' }, { status: 403 });
-    }
-
-    return NextResponse.json({ member });
+    return NextResponse.json({
+      member,
+      canEdit: canEditMember(session.user, member),
+    });
   } catch (error) {
     console.error('Member GET error:', error);
     return NextResponse.json({ error: '伺服器錯誤' }, { status: 500 });
   }
 });
 
-// PATCH /api/members/[id] — 更新宗親資料
+// PATCH /api/members/[id] — 更新宗親資料（僅限可編修的縣市）
 export const PATCH = withAuth(async (request: NextRequest, session) => {
   try {
     const url = new URL(request.url);
@@ -58,8 +43,8 @@ export const PATCH = withAuth(async (request: NextRequest, session) => {
       return NextResponse.json({ error: '找不到此宗親' }, { status: 404 });
     }
 
-    if (!hasAreaAccess(session, existing)) {
-      return NextResponse.json({ error: '無此區域權限' }, { status: 403 });
+    if (!canEditMember(session.user, existing)) {
+      return NextResponse.json({ error: '您僅能編修所負責縣市內的名單' }, { status: 403 });
     }
 
     const body = await request.json();
@@ -69,8 +54,13 @@ export const PATCH = withAuth(async (request: NextRequest, session) => {
     } = body;
 
     // 重新組合完整地址
-    const updatedCity = city ?? existing.city;
-    const updatedDistrict = district !== undefined ? district : existing.district;
+    const updatedCity = city !== undefined ? String(city).trim() : existing.city;
+    const updatedDistrict = district !== undefined ? (district ? String(district).trim() : null) : existing.district;
+
+    if (!canEditMember(session.user, { city: updatedCity, district: updatedDistrict })) {
+      return NextResponse.json({ error: '不可將名單移至非您負責的縣市' }, { status: 403 });
+    }
+
     const updatedVillage = village !== undefined ? village : existing.village;
     const updatedAddress = address ?? existing.address;
     const updatedPostalCode = postalCode !== undefined ? postalCode : existing.postalCode;
@@ -83,8 +73,8 @@ export const PATCH = withAuth(async (request: NextRequest, session) => {
       where: { id },
       data: {
         ...(name !== undefined && { name: name.trim() }),
-        ...(city !== undefined && { city: city.trim() }),
-        ...(district !== undefined && { district: district?.trim() || null }),
+        ...(city !== undefined && { city: updatedCity }),
+        ...(district !== undefined && { district: updatedDistrict }),
         ...(village !== undefined && { village: village?.trim() || null }),
         ...(address !== undefined && { address: address.trim() }),
         ...(postalCode !== undefined && { postalCode: postalCode?.trim() || null }),
@@ -107,13 +97,12 @@ export const PATCH = withAuth(async (request: NextRequest, session) => {
       details: { memberId: member.id, name: member.name },
     });
 
-    return NextResponse.json({ member });
+    return NextResponse.json({ member, canEdit: true });
   } catch (error) {
     console.error('Member PATCH error:', error);
     return NextResponse.json({ error: '伺服器錯誤' }, { status: 500 });
   }
 });
-
 
 // DELETE /api/members/[id] — 刪除宗親
 export const DELETE = withAuth(async (request: NextRequest, session) => {

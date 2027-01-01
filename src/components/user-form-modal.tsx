@@ -1,61 +1,89 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { X } from 'lucide-react';
 import styles from './user-form-modal.module.css';
 
 const CITIES = [
-  '台北市', '新北市', '桃園市', '台中市', '台南市', '高雄市',
-  '基隆市', '新竹市', '嘉義市', '新竹縣', '苗栗縣', '彰化縣',
-  '南投縣', '雲林縣', '嘉義縣', '屏東縣', '宜蘭縣', '花蓮縣',
+  '基隆市', '台北市', '新北市', '桃園市', '新竹市', '新竹縣',
+  '苗栗縣', '台中市', '彰化縣', '南投縣', '雲林縣', '嘉義市',
+  '嘉義縣', '台南市', '高雄市', '屏東縣', '宜蘭縣', '花蓮縣',
   '台東縣', '澎湖縣', '金門縣', '連江縣',
 ];
 
 const ROLES = [
-  { value: 'VOLUNTEER', label: '志工' },
-  { value: 'MANAGER', label: '總幹事' },
+  { value: 'VOLUNTEER', label: '普查人員' },
+  { value: 'MANAGER', label: '普查總幹事' },
   { value: 'EDITOR', label: '編輯人員' },
   { value: 'CHAIRMAN', label: '董事長' },
   { value: 'ADMIN', label: '管理員' },
 ];
 
-interface UserData {
+export interface ManagerOption {
+  id: string;
+  displayName: string;
+  assignments: { city: string; district: string | null }[];
+}
+
+export interface UserFormData {
   id: string;
   username: string;
   displayName: string;
   role: string;
   status: string;
+  managerId?: string | null;
+  manager?: ManagerOption | null;
   assignments: { city: string; district: string | null }[];
 }
 
-interface Assignment {
-  city: string;
-  district: string;
-}
-
 interface UserFormModalProps {
-  user: UserData | null;
+  user: UserFormData | null;
+  managers: ManagerOption[];
+  currentUserRole: string;
+  currentUserId: string;
   onClose: () => void;
   onSave: () => void;
 }
 
-export function UserFormModal({ user, onClose, onSave }: UserFormModalProps) {
+export function UserFormModal({
+  user,
+  managers,
+  currentUserRole,
+  currentUserId,
+  onClose,
+  onSave,
+}: UserFormModalProps) {
   const isEdit = !!user;
+  const isManagerCaller = currentUserRole === 'MANAGER';
 
   const [username, setUsername] = useState(user?.username || '');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState(user?.displayName || '');
-  const [role, setRole] = useState(user?.role || 'VOLUNTEER');
-  const [assignments, setAssignments] = useState<Assignment[]>(
-    user?.assignments.map((a) => ({
-      city: a.city,
-      district: a.district || '',
-    })) || []
+  const [role, setRole] = useState(
+    isManagerCaller ? 'VOLUNTEER' : (user?.role || 'VOLUNTEER')
+  );
+  const [managerId, setManagerId] = useState<string>(
+    isManagerCaller
+      ? currentUserId
+      : (user?.managerId || '')
   );
 
-  // New area inputs
-  const [newCity, setNewCity] = useState('');
-  const [newDistrict, setNewDistrict] = useState('');
+  // Selected whole-city checkboxes (for MANAGER: editable cities; for VOLUNTEER: extra cities)
+  const [selectedCities, setSelectedCities] = useState<string[]>(() => {
+    const initial = user?.assignments
+      .filter((a) => !a.district)
+      .map((a) => a.city) || [];
+    return [...new Set(initial)];
+  });
+
+  // Preserve any legacy district-level assignments
+  const [districtAssignments, setDistrictAssignments] = useState<
+    { city: string; district: string }[]
+  >(() =>
+    user?.assignments
+      .filter((a) => !!a.district)
+      .map((a) => ({ city: a.city, district: a.district! })) || []
+  );
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -69,20 +97,47 @@ export function UserFormModal({ user, onClose, onSave }: UserFormModalProps) {
     return () => document.removeEventListener('keydown', handler);
   }, [onClose]);
 
-  const addArea = () => {
-    if (!newCity) return;
-    // Avoid duplicates
-    const exists = assignments.some(
-      (a) => a.city === newCity && a.district === newDistrict
-    );
-    if (exists) return;
+  const selectedManager = useMemo(() => {
+    if (role !== 'VOLUNTEER' || !managerId) return null;
+    return managers.find((m) => m.id === managerId) || null;
+  }, [role, managerId, managers]);
 
-    setAssignments([...assignments, { city: newCity, district: newDistrict }]);
-    setNewDistrict('');
+  const inheritedWholeCities = useMemo(() => {
+    if (!selectedManager) return new Set<string>();
+    return new Set(
+      selectedManager.assignments.filter((a) => !a.district).map((a) => a.city)
+    );
+  }, [selectedManager]);
+
+  const inheritedLabels = useMemo(() => {
+    if (!selectedManager) return [];
+    return selectedManager.assignments.map((a) =>
+      a.district ? `${a.city}${a.district}` : a.city
+    );
+  }, [selectedManager]);
+
+  const showCityCheckboxes = role === 'MANAGER' || role === 'VOLUNTEER';
+
+  const toggleCity = (city: string) => {
+    if (role === 'VOLUNTEER' && inheritedWholeCities.has(city)) return;
+    setSelectedCities((prev) =>
+      prev.includes(city) ? prev.filter((c) => c !== city) : [...prev, city]
+    );
   };
 
-  const removeArea = (index: number) => {
-    setAssignments(assignments.filter((_, i) => i !== index));
+  const selectAllExtraCities = () => {
+    const editableCandidates = CITIES.filter(
+      (c) => !(role === 'VOLUNTEER' && inheritedWholeCities.has(c))
+    );
+    setSelectedCities(editableCandidates);
+  };
+
+  const clearCities = () => {
+    setSelectedCities([]);
+  };
+
+  const removeDistrictAssignment = (index: number) => {
+    setDistrictAssignments((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async () => {
@@ -101,49 +156,49 @@ export function UserFormModal({ user, onClose, onSave }: UserFormModalProps) {
       return;
     }
 
+    // For VOLUNTEER, store only extra cities (not already whole-city inherited)
+    const extraCities =
+      role === 'VOLUNTEER'
+        ? selectedCities.filter((c) => !inheritedWholeCities.has(c))
+        : selectedCities;
+
+    const payloadAssignments = showCityCheckboxes
+      ? [
+          ...extraCities.map((city) => ({ city, district: null })),
+          ...districtAssignments.map((a) => ({ city: a.city, district: a.district })),
+        ]
+      : [];
+
     setSaving(true);
 
     try {
-      if (isEdit) {
-        // Update user
-        const res = await fetch(`/api/admin/users/${user.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+      const payload = isEdit
+        ? {
             displayName: displayName.trim(),
-            role,
-            assignments: assignments.map((a) => ({
-              city: a.city,
-              district: a.district || null,
-            })),
-          }),
-        });
-
-        if (!res.ok) {
-          const data = await res.json();
-          throw new Error(data.error || '更新失敗');
-        }
-      } else {
-        // Create user
-        const res = await fetch('/api/admin/users', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+            ...(isManagerCaller ? {} : { role, managerId: role === 'VOLUNTEER' ? (managerId || null) : null }),
+            assignments: payloadAssignments,
+          }
+        : {
             username: username.trim(),
             password,
             displayName: displayName.trim(),
-            role,
-            assignments: assignments.map((a) => ({
-              city: a.city,
-              district: a.district || null,
-            })),
-          }),
-        });
+            role: isManagerCaller ? 'VOLUNTEER' : role,
+            managerId: role === 'VOLUNTEER' ? (isManagerCaller ? currentUserId : (managerId || null)) : null,
+            assignments: payloadAssignments,
+          };
 
-        if (!res.ok) {
-          const data = await res.json();
-          throw new Error(data.error || '新增失敗');
+      const res = await fetch(
+        isEdit ? `/api/admin/users/${user.id}` : '/api/admin/users',
+        {
+          method: isEdit ? 'PATCH' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
         }
+      );
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || (isEdit ? '更新失敗' : '新增失敗'));
       }
 
       onSave();
@@ -156,13 +211,15 @@ export function UserFormModal({ user, onClose, onSave }: UserFormModalProps) {
 
   return (
     <div className={styles.overlay} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={styles.modal}>
+      <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
         <div className={styles.modalHeader}>
-          <h2 className={styles.modalTitle}>
-            {isEdit ? '編輯使用者' : '新增使用者'}
+          <h2 id="user-modal-title" className={styles.modalTitle}>
+            {isEdit
+              ? (isManagerCaller ? '編輯普查人員' : '編輯使用者')
+              : (isManagerCaller ? '新增普查人員' : '新增使用者')}
           </h2>
-          <button className={styles.closeBtn} onClick={onClose} type="button">
-            <X size={20} />
+          <button className={styles.closeBtn} onClick={onClose} type="button" aria-label="關閉視窗">
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
@@ -178,7 +235,7 @@ export function UserFormModal({ user, onClose, onSave }: UserFormModalProps) {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 disabled={isEdit}
-                placeholder="登入帳號"
+                placeholder="登入帳號（3-30 字元）"
               />
             </div>
 
@@ -192,7 +249,7 @@ export function UserFormModal({ user, onClose, onSave }: UserFormModalProps) {
                   className={styles.fieldInput}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="初始密碼"
+                  placeholder="初始密碼（至少 6 碼）"
                 />
               </div>
             )}
@@ -206,76 +263,147 @@ export function UserFormModal({ user, onClose, onSave }: UserFormModalProps) {
                 className={styles.fieldInput}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="使用者名稱"
+                placeholder="使用者姓名"
               />
             </div>
 
-            <div className={styles.field}>
-              <label className={styles.fieldLabel}>角色</label>
-              <select
-                className={styles.fieldSelect}
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-              >
-                {ROLES.map((r) => (
-                  <option key={r.value} value={r.value}>{r.label}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Area Assignments */}
-          <div className={styles.areaSection}>
-            <div className={styles.areaSectionTitle}>負責區域</div>
-
-            {assignments.length > 0 && (
-              <div className={styles.areaRow}>
-                {assignments.map((a, i) => (
-                  <span key={i} className={styles.areaTag}>
-                    {a.city}{a.district && a.district}
-                    <button
-                      type="button"
-                      className={styles.removeAreaBtn}
-                      onClick={() => removeArea(i)}
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
+            {!isManagerCaller && (
+              <div className={styles.field}>
+                <label className={styles.fieldLabel}>角色</label>
+                <select
+                  className={styles.fieldSelect}
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                >
+                  {ROLES.map((r) => (
+                    <option key={r.value} value={r.value}>{r.label}</option>
+                  ))}
+                </select>
               </div>
             )}
 
-            <div className={styles.addAreaRow}>
-              <select
-                className={styles.addAreaSelect}
-                value={newCity}
-                onChange={(e) => setNewCity(e.target.value)}
-              >
-                <option value="">選擇縣市</option>
-                {CITIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-              <input
-                type="text"
-                className={styles.fieldInput}
-                value={newDistrict}
-                onChange={(e) => setNewDistrict(e.target.value)}
-                placeholder="區域（選填）"
-                style={{ flex: 1, minWidth: '100px' }}
-              />
-              <button
-                type="button"
-                className={styles.addAreaBtn}
-                onClick={addArea}
-                disabled={!newCity}
-              >
-                新增
-              </button>
-            </div>
+            {/* 所屬普查總幹事 */}
+            {role === 'VOLUNTEER' && (
+              <div className={styles.field}>
+                <label className={styles.fieldLabel}>所屬普查總幹事</label>
+                {isManagerCaller ? (
+                  <div className={styles.readonlyBox}>
+                    {selectedManager?.displayName || '您自己'}
+                  </div>
+                ) : (
+                  <select
+                    className={styles.fieldSelect}
+                    value={managerId}
+                    onChange={(e) => setManagerId(e.target.value)}
+                  >
+                    <option value="">不指定（僅使用下方勾選的縣市）</option>
+                    {managers.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.displayName}
+                        {m.assignments.length > 0
+                          ? `（${m.assignments.map((a) => a.district ? `${a.city}${a.district}` : a.city).join('、')}）`
+                          : '（尚未勾選縣市）'}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            )}
           </div>
 
-          {error && <p className={styles.errorMsg}>{error}</p>}
+          {/* 繼承的縣市提示 */}
+          {role === 'VOLUNTEER' && selectedManager && (
+            <div className={styles.inheritedBox}>
+              <div className={styles.inheritedTitle}>
+                繼承自「{selectedManager.displayName}」的可編修縣市
+              </div>
+              {inheritedLabels.length > 0 ? (
+                <div className={styles.areaRow}>
+                  {inheritedLabels.map((label) => (
+                    <span key={label} className={styles.inheritedTag}>
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className={styles.helperText}>此總幹事尚未設定可編修縣市。</p>
+              )}
+            </div>
+          )}
+
+          {/* 勾選可編修縣市 */}
+          {showCityCheckboxes && (
+            <div className={styles.areaSection}>
+              <div className={styles.areaHeader}>
+                <div className={styles.areaSectionTitle}>
+                  {role === 'MANAGER' ? '勾選可編修縣市' : '額外增加可編修縣市（選填）'}
+                </div>
+                <div className={styles.areaQuickActions}>
+                  <button type="button" className={styles.quickBtn} onClick={selectAllExtraCities}>
+                    全選
+                  </button>
+                  <button type="button" className={styles.quickBtn} onClick={clearCities}>
+                    清除
+                  </button>
+                </div>
+              </div>
+
+              <p className={styles.helperText}>
+                登入後仍可<strong>檢視</strong>全國名單，但僅能<strong>編修</strong>所負責的縣市（其他縣市為唯讀）。
+              </p>
+
+              <div className={styles.cityCheckGrid}>
+                {CITIES.map((city) => {
+                  const isInherited = role === 'VOLUNTEER' && inheritedWholeCities.has(city);
+                  const isChecked = isInherited || selectedCities.includes(city);
+                  return (
+                    <label
+                      key={city}
+                      className={
+                        isInherited
+                          ? styles.cityCheckInherited
+                          : isChecked
+                            ? styles.cityCheckActive
+                            : styles.cityCheck
+                      }
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        disabled={isInherited}
+                        onChange={() => toggleCity(city)}
+                      />
+                      <span>{city}</span>
+                      {isInherited && <span className={styles.inheritedMini}>繼承</span>}
+                    </label>
+                  );
+                })}
+              </div>
+
+              {districtAssignments.length > 0 && (
+                <div className={styles.legacyBox}>
+                  <div className={styles.helperText}>既有特定區劃權限：</div>
+                  <div className={styles.areaRow}>
+                    {districtAssignments.map((a, i) => (
+                      <span key={`${a.city}-${a.district}`} className={styles.areaTag}>
+                        {a.city}{a.district}
+                        <button
+                          type="button"
+                          className={styles.removeAreaBtn}
+                          onClick={() => removeDistrictAssignment(i)}
+                          aria-label={`移除 ${a.city}${a.district}`}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {error && <p className={styles.errorMsg} role="alert">{error}</p>}
         </div>
 
         <div className={styles.modalFooter}>

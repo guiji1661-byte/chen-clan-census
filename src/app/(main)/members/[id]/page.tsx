@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Phone, MapPin, Save, Trash2, Check } from 'lucide-react';
+import { ArrowLeft, Phone, MapPin, Save, Trash2, Check, Lock } from 'lucide-react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import styles from './page.module.css';
 
@@ -39,6 +39,7 @@ export default function MemberDetailPage() {
   const id = params.id as string;
 
   const [member, setMember] = useState<MemberData | null>(null);
+  const [canEdit, setCanEdit] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Editable fields
@@ -57,7 +58,6 @@ export default function MemberDetailPage() {
   const [userRole, setUserRole] = useState('');
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Fetch current user role
   useEffect(() => {
     fetch('/api/me')
       .then((r) => r.json())
@@ -71,9 +71,10 @@ export default function MemberDetailPage() {
         if (!r.ok) throw new Error('Not found');
         return r.json();
       })
-      .then((data: { member: MemberData }) => {
+      .then((data: { member: MemberData; canEdit?: boolean }) => {
         const m = data.member;
         setMember(m);
+        setCanEdit(data.canEdit !== false);
         setName(m.name);
         setAddress(m.address);
         setPhone(m.phone || '');
@@ -88,11 +89,11 @@ export default function MemberDetailPage() {
   }, [id]);
 
   const handleSave = async () => {
+    if (!canEdit) return;
     setSaving(true);
     setMessage(null);
 
     try {
-      // Update member data
       const updateRes = await fetch(`/api/members/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -107,7 +108,6 @@ export default function MemberDetailPage() {
       const patchData: { member: MemberData } = await updateRes.json();
       let latestMember = patchData.member;
 
-      // Update survey status or survey note if either changed
       const statusChanged = !!surveyStatus && surveyStatus !== member?.surveyStatus;
       const noteChanged = surveyNote !== (member?.surveyNote || '');
       if (statusChanged || noteChanged) {
@@ -190,7 +190,7 @@ export default function MemberDetailPage() {
   return (
     <div className={styles.page}>
       <Link href="/members" className={styles.backLink}>
-        <ArrowLeft size={18} /> 返回名單
+        <ArrowLeft size={18} aria-hidden="true" /> 返回名單
       </Link>
 
       <div className={styles.header}>
@@ -200,7 +200,18 @@ export default function MemberDetailPage() {
             <span className={styles.serialNumber}>序號 #{member.serialNumber}</span>
           )}
         </div>
+        {!canEdit && (
+          <span className={styles.readonlyBadge}>
+            <Lock size={14} aria-hidden="true" /> 僅供檢視
+          </span>
+        )}
       </div>
+
+      {!canEdit && (
+        <div className={styles.readonlyBanner} role="status">
+          此筆資料位於「{member.city}」，非您負責的可編修縣市，目前僅供檢視。
+        </div>
+      )}
 
       {/* Basic Info Section */}
       <div className={styles.section}>
@@ -213,6 +224,7 @@ export default function MemberDetailPage() {
               className={styles.fieldInput}
               value={name}
               onChange={(e) => setName(e.target.value)}
+              disabled={!canEdit}
             />
           </div>
           <div className={styles.field}>
@@ -234,6 +246,7 @@ export default function MemberDetailPage() {
               className={styles.fieldInput}
               value={address}
               onChange={(e) => setAddress(e.target.value)}
+              disabled={!canEdit}
             />
           </div>
           <div className={styles.field}>
@@ -244,6 +257,7 @@ export default function MemberDetailPage() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="電話號碼"
+              disabled={!canEdit}
             />
           </div>
         </div>
@@ -256,7 +270,7 @@ export default function MemberDetailPage() {
           {phone && (
             <div className={styles.field}>
               <a href={`tel:${phone}`} className={styles.actionLink}>
-                <Phone size={18} /> 撥打電話：{phone}
+                <Phone size={18} aria-hidden="true" /> 撥打電話：{phone}
               </a>
             </div>
           )}
@@ -267,7 +281,7 @@ export default function MemberDetailPage() {
               rel="noopener noreferrer"
               className={styles.actionLink}
             >
-              <MapPin size={18} /> 在 Google Maps 開啟地址
+              <MapPin size={18} aria-hidden="true" /> 在 Google Maps 開啟地址
             </a>
           </div>
         </div>
@@ -290,7 +304,8 @@ export default function MemberDetailPage() {
                 type="button"
                 aria-pressed={isSelected}
                 className={btnClass}
-                onClick={() => setSurveyStatus(s.value)}
+                onClick={() => canEdit && setSurveyStatus(s.value)}
+                disabled={!canEdit}
               >
                 {isSelected && <Check size={18} aria-hidden="true" />}
                 <span>{s.label}</span>
@@ -305,7 +320,8 @@ export default function MemberDetailPage() {
             className={styles.fieldTextarea}
             value={surveyNote}
             onChange={(e) => setSurveyNote(e.target.value)}
-            placeholder="輸入備註..."
+            placeholder={canEdit ? '輸入備註...' : '無'}
+            disabled={!canEdit}
           />
         </div>
       </div>
@@ -317,7 +333,8 @@ export default function MemberDetailPage() {
           className={styles.fieldTextarea}
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="輸入備註..."
+          placeholder={canEdit ? '輸入備註...' : '無'}
+          disabled={!canEdit}
         />
       </div>
 
@@ -330,15 +347,17 @@ export default function MemberDetailPage() {
         </p>
       )}
 
-      <button
-        type="button"
-        className={styles.saveBtn}
-        onClick={handleSave}
-        disabled={saving}
-      >
-        <Save size={20} aria-hidden="true" />
-        {saving ? '儲存中...' : '儲存'}
-      </button>
+      {canEdit && (
+        <button
+          type="button"
+          className={styles.saveBtn}
+          onClick={handleSave}
+          disabled={saving}
+        >
+          <Save size={20} aria-hidden="true" />
+          {saving ? '儲存中...' : '儲存'}
+        </button>
+      )}
 
       {canDelete && (
         <button

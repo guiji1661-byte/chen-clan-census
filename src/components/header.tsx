@@ -7,8 +7,8 @@ const ROLE_LABELS: Record<string, string> = {
   ADMIN: '管理員',
   CHAIRMAN: '董事長',
   EDITOR: '編輯人員',
-  MANAGER: '總幹事',
-  VOLUNTEER: '志工',
+  MANAGER: '普查總幹事',
+  VOLUNTEER: '普查人員',
 };
 
 interface HeaderProps {
@@ -19,6 +19,8 @@ interface HeaderProps {
 }
 
 export function Header({ user }: HeaderProps) {
+  const canManageUsers = user.role === 'ADMIN' || user.role === 'MANAGER';
+
   return (
     <header className={styles.header}>
       <div className={styles.left}>
@@ -32,8 +34,10 @@ export function Header({ user }: HeaderProps) {
           <Link href="/" className={styles.navLink}>首頁</Link>
           <Link href="/members" className={styles.navLink}>名單</Link>
           <Link href="/members/new" className={styles.navLink}>新增</Link>
-          {user.role === 'ADMIN' && (
-            <Link href="/admin" className={styles.navLink}>管理</Link>
+          {canManageUsers && (
+            <Link href="/admin" className={styles.navLink}>
+              {user.role === 'MANAGER' ? '人員' : '管理'}
+            </Link>
           )}
           <LogoutButton className={styles.navLink} />
         </nav>

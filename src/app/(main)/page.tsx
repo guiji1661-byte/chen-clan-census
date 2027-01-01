@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getSessionFromCookie } from '@/lib/auth/session';
+import { getEffectiveEditableAssignments } from '@/lib/auth/middleware';
 import { prisma } from '@/lib/db/client';
 import { CityProgressChart } from '@/components/city-progress-chart';
 import styles from './page.module.css';
@@ -54,22 +55,20 @@ interface ManagerData {
   totalMembers: number;
   surveyed: number;
   pending: number;
+  editableLabels: string[];
   team: { id: string; displayName: string; surveyed: number; areas: string }[];
 }
 
 interface VolunteerData {
   totalAssigned: number;
   mySurveyed: number;
+  editableLabels: string[];
+  managerName: string | null;
   pendingList: { id: string; name: string; city: string; district: string | null; address: string }[];
 }
 
 async function getAdminDashboard(): Promise<AdminData> {
-  const [
-    totalMembers,
-    statusCounts,
-    cityCounts,
-    recentActivity,
-  ] = await Promise.all([
+  const [totalMembers, statusCounts, cityCounts, recentActivity] = await Promise.all([
     prisma.member.count(),
     prisma.member.groupBy({
       by: ['surveyStatus'],
@@ -87,7 +86,6 @@ async function getAdminDashboard(): Promise<AdminData> {
     }),
   ]);
 
-  // Get surveyed count per city
   const cityStats = await prisma.member.groupBy({
     by: ['city'],
     where: { surveyStatus: { not: 'PENDING' } },
@@ -134,26 +132,25 @@ function buildAreaWhere(assignments: { city: string; district: string | null }[]
 }
 
 async function getManagerDashboard(
+  managerId: string,
   assignments: { city: string; district: string | null }[]
 ): Promise<ManagerData> {
   const areaWhere = buildAreaWhere(assignments);
-  if (!areaWhere) {
-    return { totalMembers: 0, surveyed: 0, pending: 0, team: [] };
-  }
-  const cities = [...new Set(assignments.map((a) => a.city))];
+  const editableLabels = assignments.map((a) => (a.district ? `${a.city}${a.district}` : a.city));
 
   const [totalMembers, statusCounts, teamMembers] = await Promise.all([
-    prisma.member.count({ where: areaWhere }),
-    prisma.member.groupBy({
-      by: ['surveyStatus'],
-      where: areaWhere,
-      _count: true,
-    }),
+    areaWhere ? prisma.member.count({ where: areaWhere }) : Promise.resolve(0),
+    areaWhere
+      ? prisma.member.groupBy({
+          by: ['surveyStatus'],
+          where: areaWhere,
+          _count: true,
+        })
+      : Promise.resolve([]),
     prisma.user.findMany({
       where: {
         role: 'VOLUNTEER',
-        status: 'ACTIVE',
-        assignments: { some: { city: { in: cities } } },
+        managerId,
       },
       include: {
         _count: {
@@ -161,6 +158,7 @@ async function getManagerDashboard(
         },
         assignments: true,
       },
+      orderBy: { displayName: 'asc' },
     }),
   ]);
 
@@ -174,24 +172,36 @@ async function getManagerDashboard(
     totalMembers,
     surveyed,
     pending: statusMap['PENDING'] || 0,
-    team: teamMembers.map((u: { id: string; displayName: string; _count: { surveyedMembers: number }; assignments: { city: string; district: string | null }[] }) => ({
-      id: u.id,
-      displayName: u.displayName,
-      surveyed: u._count.surveyedMembers,
-      areas: u.assignments
-        .map((a: { city: string; district: string | null }) => (a.district ? `${a.city}${a.district}` : a.city))
-        .join('、'),
-    })),
+    editableLabels,
+    team: teamMembers.map((u) => {
+      const extra = u.assignments
+        .map((a) => (a.district ? `${a.city}${a.district}` : a.city))
+        .filter((label) => !editableLabels.includes(label));
+      const areaParts: string[] = [];
+      if (editableLabels.length > 0) areaParts.push(`${editableLabels.join('、')}（繼承）`);
+      if (extra.length > 0) areaParts.push(`${extra.join('、')}（額外）`);
+      return {
+        id: u.id,
+        displayName: u.displayName,
+        surveyed: u._count.surveyedMembers,
+        areas: areaParts.join('、') || '尚未設定',
+      };
+    }),
   };
 }
 
 async function getVolunteerDashboard(
   userId: string,
-  assignments: { city: string; district: string | null }[]
+  managerName: string | null,
+  editableAssignments: { city: string; district: string | null }[]
 ): Promise<VolunteerData> {
-  const areaWhere = buildAreaWhere(assignments);
+  const areaWhere = buildAreaWhere(editableAssignments);
+  const editableLabels = editableAssignments.map((a) =>
+    a.district ? `${a.city}${a.district}` : a.city
+  );
+
   if (!areaWhere) {
-    return { totalAssigned: 0, mySurveyed: 0, pendingList: [] };
+    return { totalAssigned: 0, mySurveyed: 0, editableLabels, managerName, pendingList: [] };
   }
 
   const [totalAssigned, mySurveyed, pendingList] = await Promise.all([
@@ -208,6 +218,8 @@ async function getVolunteerDashboard(
   return {
     totalAssigned,
     mySurveyed,
+    editableLabels,
+    managerName,
     pendingList,
   };
 }
@@ -218,13 +230,12 @@ export default async function DashboardPage() {
 
   const { user } = session;
   const role = user.role as string;
+  const editableAssignments = getEffectiveEditableAssignments(user);
 
   return (
     <div className={styles.page}>
       <div className={styles.greeting}>
-        <h1 className={styles.greetingTitle}>
-          你好，{user.displayName}
-        </h1>
+        <h1 className={styles.greetingTitle}>你好，{user.displayName}</h1>
         <p className={styles.greetingSubtitle}>
           {role === 'ADMIN'
             ? '系統管理員總覽'
@@ -233,15 +244,21 @@ export default async function DashboardPage() {
               : role === 'EDITOR'
                 ? '編輯人員總覽'
                 : role === 'MANAGER'
-                  ? '區域管理總覽'
+                  ? '普查總幹事總覽'
                   : '我的普查進度'}
         </p>
       </div>
 
       {(role === 'ADMIN' || role === 'CHAIRMAN' || role === 'EDITOR') && <AdminDashboard />}
-      {role === 'MANAGER' && <ManagerDashboard assignments={user.assignments} />}
+      {role === 'MANAGER' && (
+        <ManagerDashboard managerId={user.id} assignments={editableAssignments} />
+      )}
       {role === 'VOLUNTEER' && (
-        <VolunteerDashboard userId={user.id} assignments={user.assignments} />
+        <VolunteerDashboard
+          userId={user.id}
+          managerName={user.manager?.displayName || null}
+          editableAssignments={editableAssignments}
+        />
       )}
     </div>
   );
@@ -292,9 +309,7 @@ async function AdminDashboard() {
                   {item.surveyedBy && ` — ${item.surveyedBy.displayName}`}
                 </span>
                 {item.surveyedAt && (
-                  <span className={styles.activityTime}>
-                    {timeAgo(item.surveyedAt)}
-                  </span>
+                  <span className={styles.activityTime}>{timeAgo(item.surveyedAt)}</span>
                 )}
               </li>
             ))}
@@ -308,17 +323,19 @@ async function AdminDashboard() {
 }
 
 async function ManagerDashboard({
+  managerId,
   assignments,
 }: {
+  managerId: string;
   assignments: { city: string; district: string | null }[];
 }) {
-  const data = await getManagerDashboard(assignments);
+  const data = await getManagerDashboard(managerId, assignments);
 
   return (
     <>
       <div className={styles.statsGrid}>
         <div className={styles.statCard}>
-          <span className={styles.statLabel}>區域總人數</span>
+          <span className={styles.statLabel}>負責縣市人數</span>
           <span className={styles.statValuePrimary}>{data.totalMembers.toLocaleString()}</span>
         </div>
         <div className={styles.statCard}>
@@ -340,26 +357,37 @@ async function ManagerDashboard({
       </div>
 
       <div className={styles.section}>
-        <h2 className={styles.sectionTitle}>團隊志工進度</h2>
+        <h2 className={styles.sectionTitle}>可編修縣市</h2>
+        <p className={styles.emptyState} style={{ textAlign: 'left', padding: 'var(--spacing-sm) 0' }}>
+          {data.editableLabels.length > 0
+            ? data.editableLabels.join('、')
+            : '尚未設定（請聯繫系統管理員）'}
+          （其他縣市名單仍可於「名單」頁檢視，但為唯讀）
+        </p>
+      </div>
+
+      <div className={styles.section}>
+        <h2 className={styles.sectionTitle}>轄下普查人員進度</h2>
         {data.team.length > 0 ? (
           <div className={styles.teamList}>
             {data.team.map((member) => (
               <div key={member.id} className={styles.teamCard}>
                 <div>
                   <div className={styles.teamName}>{member.displayName}</div>
-                  <div className={styles.teamProgress}>
-                    負責區域：{member.areas || '未指定'}
-                  </div>
+                  <div className={styles.teamProgress}>可編修縣市：{member.areas}</div>
                 </div>
-                <div className={styles.teamProgress}>
-                  已普查 {member.surveyed} 筆
-                </div>
+                <div className={styles.teamProgress}>已普查 {member.surveyed} 筆</div>
               </div>
             ))}
           </div>
         ) : (
-          <p className={styles.emptyState}>尚無團隊成員</p>
+          <p className={styles.emptyState}>尚未新增轄下普查人員</p>
         )}
+        <div style={{ marginTop: 'var(--spacing-md)' }}>
+          <Link href="/admin" className={styles.quickActionBtn}>
+            管理普查人員 →
+          </Link>
+        </div>
       </div>
     </>
   );
@@ -367,24 +395,37 @@ async function ManagerDashboard({
 
 async function VolunteerDashboard({
   userId,
-  assignments,
+  managerName,
+  editableAssignments,
 }: {
   userId: string;
-  assignments: { city: string; district: string | null }[];
+  managerName: string | null;
+  editableAssignments: { city: string; district: string | null }[];
 }) {
-  const data = await getVolunteerDashboard(userId, assignments);
+  const data = await getVolunteerDashboard(userId, managerName, editableAssignments);
 
   return (
     <>
       <div className={styles.statsGrid}>
         <div className={styles.statCard}>
-          <span className={styles.statLabel}>區域總人數</span>
+          <span className={styles.statLabel}>可編修縣市人數</span>
           <span className={styles.statValuePrimary}>{data.totalAssigned.toLocaleString()}</span>
         </div>
         <div className={styles.statCard}>
           <span className={styles.statLabel}>我已普查</span>
           <span className={styles.statValueSuccess}>{data.mySurveyed.toLocaleString()}</span>
         </div>
+      </div>
+
+      <div className={styles.section}>
+        <h2 className={styles.sectionTitle}>權限與所屬總幹事</h2>
+        <p className={styles.emptyState} style={{ textAlign: 'left', padding: 'var(--spacing-sm) 0' }}>
+          所屬普查總幹事：{data.managerName || '未指定'}
+          <br />
+          可編修縣市：
+          {data.editableLabels.length > 0 ? data.editableLabels.join('、') : '尚未設定'}
+          （其他縣市名單仍可檢視，但為唯讀）
+        </p>
       </div>
 
       <div className={styles.section}>

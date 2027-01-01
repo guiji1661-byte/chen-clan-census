@@ -3,8 +3,9 @@
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Upload, Lock } from 'lucide-react';
 import { InlineEditTable, InlineMember } from '@/components/inline-edit-table';
+import { ImportExcelModal } from '@/components/import-excel-modal';
 import styles from './page.module.css';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -38,6 +39,7 @@ interface Member {
   phone: string | null;
   surveyStatus: string;
   version: number;
+  canEdit?: boolean;
 }
 
 interface ApiResponse {
@@ -63,6 +65,7 @@ const SORT_LABELS: Record<CitySortMode, string> = {
 
 interface UserInfo {
   role: string;
+  hasGlobalEdit?: boolean;
 }
 
 function useMediaQuery(query: string): boolean {
@@ -95,8 +98,8 @@ function MembersPageContent() {
   const [cities, setCities] = useState<CityInfo[]>([]);
   const [citySortMode, setCitySortMode] = useState<CitySortMode>('count');
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
 
-  // Debounce search input (300ms) — skip initial mount so ?page=N is preserved
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isFirstRender = useRef(true);
   useEffect(() => {
@@ -111,7 +114,6 @@ function MembersPageContent() {
     return () => clearTimeout(debounceRef.current);
   }, [search]);
 
-  // Fetch current user info
   useEffect(() => {
     fetch('/api/me')
       .then((r) => r.json())
@@ -120,6 +122,7 @@ function MembersPageContent() {
   }, []);
 
   const isEditor = userInfo?.role === 'EDITOR';
+  const isRestrictedRole = userInfo?.role === 'MANAGER' || userInfo?.role === 'VOLUNTEER';
   const pageLimit = isEditor ? 50 : 20;
 
   const fetchMembers = useCallback(async () => {
@@ -144,12 +147,7 @@ function MembersPageContent() {
     }
   }, [debouncedSearch, city, status, page, pageLimit]);
 
-  useEffect(() => {
-    fetchMembers();
-  }, [fetchMembers]);
-
-  // Fetch city list once from dedicated API
-  useEffect(() => {
+  const fetchCities = useCallback(() => {
     fetch('/api/members/cities')
       .then((r) => r.json())
       .then((data: { cities: CityInfo[] }) => {
@@ -158,11 +156,18 @@ function MembersPageContent() {
       .catch(() => {});
   }, []);
 
-  // Sort cities based on selected mode
+  useEffect(() => {
+    fetchMembers();
+  }, [fetchMembers]);
+
+  useEffect(() => {
+    fetchCities();
+  }, [fetchCities]);
+
   const sortedCities = cities.toSorted((a, b) => {
     if (citySortMode === 'count') return b.count - a.count;
     if (citySortMode === 'northToSouth') return a.geoOrder - b.geoOrder;
-    return b.geoOrder - a.geoOrder; // southToNorth
+    return b.geoOrder - a.geoOrder;
   });
 
   const handleSearch = (e: React.FormEvent) => {
@@ -175,15 +180,34 @@ function MembersPageContent() {
     return styles[key] || styles.statusPENDING;
   };
 
+  const exportParams = new URLSearchParams();
+  if (debouncedSearch) exportParams.set('search', debouncedSearch);
+  if (city) exportParams.set('city', city);
+  if (status) exportParams.set('status', status);
+  const exportUrl = `/api/members/export${exportParams.toString() ? `?${exportParams.toString()}` : ''}`;
+
   const members = data?.members || [];
   const totalPages = data?.totalPages || 1;
   const total = data?.total || 0;
-
   const showInlineEdit = isEditor && isDesktop;
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.pageTitle}>宗親名單</h1>
+      <div className={styles.pageHeader}>
+        <h1 className={styles.pageTitle}>宗親名單</h1>
+        <div className={styles.headerActions}>
+          <a href={exportUrl} className={styles.toolBtn}>
+            <Download size={16} aria-hidden="true" /> 匯出 Excel
+          </a>
+          <button
+            type="button"
+            className={styles.toolBtnPrimary}
+            onClick={() => setImportOpen(true)}
+          >
+            <Upload size={16} aria-hidden="true" /> 匯入 Excel
+          </button>
+        </div>
+      </div>
 
       <form className={styles.filterBar} onSubmit={handleSearch} role="search" aria-label="篩選宗親名單">
         <input
@@ -233,14 +257,11 @@ function MembersPageContent() {
       ) : members.length === 0 ? (
         <p className={styles.emptyState}>找不到符合條件的宗親</p>
       ) : showInlineEdit ? (
-        /* ── EDITOR Inline Edit Table (desktop ≥ 1024px) ── */
         <>
           <InlineEditTable
             members={members as InlineMember[]}
             onRefresh={fetchMembers}
           />
-
-          {/* Pagination */}
           {totalPages > 1 && (
             <div className={styles.pagination}>
               <button
@@ -266,7 +287,6 @@ function MembersPageContent() {
           )}
         </>
       ) : (
-        /* ── Standard View (all roles, or EDITOR on mobile) ── */
         <>
           {/* Desktop Table */}
           <div className={styles.tableWrapper}>
@@ -279,6 +299,7 @@ function MembersPageContent() {
                   <th>區域</th>
                   <th>地址</th>
                   <th>狀態</th>
+                  {isRestrictedRole && <th>權限</th>}
                 </tr>
               </thead>
               <tbody>
@@ -306,6 +327,17 @@ function MembersPageContent() {
                         {STATUS_LABELS[m.surveyStatus] || m.surveyStatus}
                       </span>
                     </td>
+                    {isRestrictedRole && (
+                      <td>
+                        {m.canEdit ? (
+                          <span className={styles.permEditable}>可編修</span>
+                        ) : (
+                          <span className={styles.permReadonly}>
+                            <Lock size={12} aria-hidden="true" /> 僅檢視
+                          </span>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -315,13 +347,16 @@ function MembersPageContent() {
           {/* Mobile Card List */}
           <div className={styles.cardList}>
             {members.map((m) => (
-              <Link
-                key={m.id}
-                href={`/members/${m.id}`}
-                className={styles.card}
-              >
+              <Link key={m.id} href={`/members/${m.id}`} className={styles.card}>
                 <div className={styles.cardInfo}>
-                  <span className={styles.cardName}>{m.name}</span>
+                  <span className={styles.cardName}>
+                    {m.name}
+                    {isRestrictedRole && !m.canEdit && (
+                      <span className={styles.permReadonlyInline}>
+                        <Lock size={12} aria-hidden="true" /> 僅檢視
+                      </span>
+                    )}
+                  </span>
                   <span className={styles.cardAddress}>
                     {m.city}{m.district || ''} {m.address}
                   </span>
@@ -358,6 +393,16 @@ function MembersPageContent() {
             </nav>
           )}
         </>
+      )}
+
+      {importOpen && (
+        <ImportExcelModal
+          onClose={() => setImportOpen(false)}
+          onImported={() => {
+            fetchMembers();
+            fetchCities();
+          }}
+        />
       )}
     </div>
   );

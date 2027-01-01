@@ -40,6 +40,42 @@
   color: var(--color-text-muted);
 }
 
+.readonlyBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px var(--spacing-sm);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  font-size: calc(var(--font-size-base) * 0.78);
+  font-weight: 600;
+}
+
+.readonlyBanner {
+  padding: var(--spacing-sm) var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+  background: var(--color-info-bg);
+  color: var(--color-info);
+  border: 1px solid rgba(46, 107, 138, 0.25);
+  border-radius: var(--radius-md);
+  font-size: calc(var(--font-size-base) * 0.88);
+  font-weight: 500;
+}
+
+.fieldInput:disabled,
+.fieldTextarea:disabled {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+
+.statusBtn:disabled {
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
 /* ── Form Section ─────────────────────────────────────── */
 .section {
   background: var(--color-surface);

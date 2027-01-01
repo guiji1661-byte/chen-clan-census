@@ -1,39 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
-import { withAuth, hasGlobalView } from '@/lib/auth/middleware';
+import {
+  withAuth,
+  hasGlobalEditAccess,
+  getEffectiveEditableAssignments,
+} from '@/lib/auth/middleware';
 
-// GET /api/dashboard — 儀表板統計數據（依角色）
+// GET /api/dashboard — 儀表板統計數據（全部登入角色皆可看全國統計，並提供本人可編修範圍）
 export const GET = withAuth(async (_request: NextRequest, session) => {
   try {
-    const { role, assignments } = session.user;
+    const { role } = session.user;
 
-    // 建立區域篩選條件（ADMIN 和 CHAIRMAN 看全部）
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let areaWhere: Record<string, any> = {};
-    if (!hasGlobalView(role)) {
-      if (assignments.length === 0) {
-        return NextResponse.json({
-          totalMembers: 0,
-          byStatus: {},
-          byCity: [],
-          recentActivity: [],
-          myProgress: role === 'VOLUNTEER' ? { total: 0, surveyed: 0 } : undefined,
-        });
-      }
-
-      const areaFilters = assignments.map((a) =>
-        a.district ? { city: a.city, district: a.district } : { city: a.city }
-      );
-      areaWhere = { OR: areaFilters };
-    }
-
-    // 總人數
-    const totalMembers = await prisma.member.count({ where: areaWhere });
+    // 總人數（全國）
+    const totalMembers = await prisma.member.count();
 
     // 各狀態計數
     const statusCounts = await prisma.member.groupBy({
       by: ['surveyStatus'],
-      where: areaWhere,
       _count: { _all: true },
     });
 
@@ -45,7 +28,6 @@ export const GET = withAuth(async (_request: NextRequest, session) => {
     // 依縣市統計
     const cityCounts = await prisma.member.groupBy({
       by: ['city'],
-      where: areaWhere,
       _count: { _all: true },
     });
 
@@ -53,7 +35,6 @@ export const GET = withAuth(async (_request: NextRequest, session) => {
     const cityCompletedCounts = await prisma.member.groupBy({
       by: ['city'],
       where: {
-        ...areaWhere,
         surveyStatus: { not: 'PENDING' },
       },
       _count: { _all: true },
@@ -74,7 +55,6 @@ export const GET = withAuth(async (_request: NextRequest, session) => {
     // 最近普查活動（最近 10 筆）
     const recentActivity = await prisma.member.findMany({
       where: {
-        ...areaWhere,
         surveyedAt: { not: null },
       },
       orderBy: { surveyedAt: 'desc' },
@@ -92,16 +72,17 @@ export const GET = withAuth(async (_request: NextRequest, session) => {
       },
     });
 
-    // 基本回傳
+    const editableAssignments = getEffectiveEditableAssignments(session.user);
+
     const result: Record<string, unknown> = {
       totalMembers,
       byStatus,
       byCity,
       recentActivity,
+      editableAssignments,
     };
 
-    // ADMIN / CHAIRMAN: 加入各區負責人
-    if (hasGlobalView(role)) {
+    if (hasGlobalEditAccess(role)) {
       const assignedUsers = await prisma.userAssignment.findMany({
         include: {
           user: {
@@ -118,15 +99,24 @@ export const GET = withAuth(async (_request: NextRequest, session) => {
       result.assignedUsers = assignedUsers;
     }
 
-    // VOLUNTEER: 加入自己的普查進度
     if (role === 'VOLUNTEER') {
-      const myTotal = await prisma.member.count({ where: areaWhere });
-      const mySurveyed = await prisma.member.count({
-        where: {
-          ...areaWhere,
-          surveyedById: session.user.id,
-        },
-      });
+      const areaWhere = editableAssignments.length > 0
+        ? {
+            OR: editableAssignments.map((a) =>
+              a.district ? { city: a.city, district: a.district } : { city: a.city }
+            ),
+          }
+        : null;
+
+      const myTotal = areaWhere ? await prisma.member.count({ where: areaWhere }) : 0;
+      const mySurveyed = areaWhere
+        ? await prisma.member.count({
+            where: {
+              ...areaWhere,
+              surveyedById: session.user.id,
+            },
+          })
+        : 0;
       result.myProgress = { total: myTotal, surveyed: mySurveyed };
     }
 
