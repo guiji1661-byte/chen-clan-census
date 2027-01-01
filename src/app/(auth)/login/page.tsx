@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Landmark } from 'lucide-react';
 import { getSiteSettings } from '@/lib/settings';
 import { APP_VERSION } from '@/lib/version';
 import LoginForm from './login-form';
@@ -20,7 +21,9 @@ export default async function LoginPage() {
     <main className={styles.container}>
       <div className={styles.card}>
         <div className={styles.header}>
-          <div className={styles.logo}>🏠</div>
+          <div className={styles.logo}>
+            <Landmark size={30} strokeWidth={1.8} aria-hidden="true" />
+          </div>
           <h1 className={styles.title}>{settings.siteTitle}</h1>
           {settings.siteSubtitle && (
             <p className={styles.subtitle}>{settings.siteSubtitle}</p>

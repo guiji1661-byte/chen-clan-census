@@ -72,42 +72,42 @@
 
 /* Status colors for the trigger */
 .statusPENDING {
-  background: rgba(91, 85, 80, 0.12);
+  background: rgba(71, 85, 105, 0.12);
   color: var(--color-status-pending);
 }
 
 .statusCONFIRMED {
-  background: rgba(46, 125, 106, 0.12);
+  background: rgba(15, 118, 110, 0.12);
   color: var(--color-status-confirmed);
 }
 
 .statusUPDATED {
-  background: rgba(46, 107, 138, 0.12);
+  background: rgba(29, 78, 216, 0.1);
   color: var(--color-status-updated);
 }
 
 .statusNOT_FOUND {
-  background: rgba(192, 57, 43, 0.12);
+  background: rgba(185, 28, 28, 0.1);
   color: var(--color-status-not-found);
 }
 
 .statusWRONG_ADDRESS {
-  background: rgba(138, 98, 0, 0.12);
+  background: rgba(154, 91, 0, 0.11);
   color: var(--color-status-wrong-address);
 }
 
 .statusMOVED {
-  background: rgba(139, 94, 60, 0.12);
+  background: rgba(146, 64, 14, 0.1);
   color: var(--color-status-moved);
 }
 
 .statusDECEASED {
-  background: rgba(82, 88, 102, 0.12);
+  background: rgba(71, 85, 105, 0.14);
   color: var(--color-status-deceased);
 }
 
 .statusNEW {
-  background: rgba(89, 72, 184, 0.12);
+  background: rgba(109, 40, 217, 0.1);
   color: var(--color-status-new);
 }
 

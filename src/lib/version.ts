@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v1.7.0';
+export const APP_VERSION = 'v1.8.0';
 
 export interface ChangelogEntry {
   version: string;
@@ -8,6 +8,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.8.0',
+    date: '2027-01-01',
+    title: 'UI/UX Pro 專業機構視覺與色系全面升級',
+    items: [
+      '升級為「典雅深靛藍 #1E3A5F ＋ 翡翠青 #0F766E ＋ 傳承金 #B45309 ＋ 清爽岩灰白 #F4F6F9」專業名冊配色（全站 WCAG AA ≥ 4.5:1 對比度）。',
+      '頂部導覽列新增深靛藍權威頂線與品牌識別左側豎線；首頁 KPI 卡片導入語意頂條與等寬數字對齊。',
+      '登入頁改用正式向量徽章圖示（Landmark SVG），移除功能型 emoji。',
+    ],
+  },
   {
     version: 'v1.7.0',
     date: '2027-01-01',

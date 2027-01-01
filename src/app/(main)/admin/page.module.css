@@ -168,7 +168,7 @@
   padding: var(--spacing-sm) var(--spacing-md);
   margin-bottom: var(--spacing-md);
   background: var(--color-secondary-light);
-  border: 1px solid rgba(46, 125, 106, 0.25);
+  border: 1px solid rgba(15, 118, 110, 0.25);
   border-radius: var(--radius-md);
   font-size: calc(var(--font-size-base) * 0.85);
   color: var(--color-text-primary);
@@ -341,7 +341,7 @@
 
 .roleCHAIRMAN {
   composes: roleBadge;
-  background: rgba(89, 72, 184, 0.12);
+  background: rgba(109, 40, 217, 0.1);
   color: var(--color-status-new);
 }
 

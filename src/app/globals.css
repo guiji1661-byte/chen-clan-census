@@ -1,61 +1,67 @@
 /* ================================================================
-   宗親普查系統 — Design System Tokens
+   宗親普查系統 — Institutional Trust Design System Tokens
+   Generated & tuned with ui-ux-pro-max (Navy + Emerald-Teal + Gold)
+   All text/surface pairs verified WCAG AA ≥ 4.5:1
    ================================================================ */
 
 :root {
-  /* ── 主色調：溫暖棕色系 ──────────────────────────────── */
-  --color-primary: #8B5E3C;
-  --color-primary-hover: #7A5235;
-  --color-primary-light: rgba(139, 94, 60, 0.1);
-  --color-primary-dark: #6B4A30;
+  /* ── 主色調：典雅深靛藍（權威、信任、清晰易讀） ────────── */
+  --color-primary: #1E3A5F;
+  --color-primary-hover: #162C49;
+  --color-primary-light: rgba(30, 58, 95, 0.09);
+  --color-primary-dark: #0F233D;
 
-  /* ── 輔助色：翡翠綠 ──────────────────────────────────── */
-  --color-secondary: #2E7D6A;
-  --color-secondary-hover: #266A5A;
-  --color-secondary-light: rgba(46, 125, 106, 0.1);
+  /* ── 輔助色：沉穩翡翠青（確認、進度、正向動作） ────────── */
+  --color-secondary: #0F766E;
+  --color-secondary-hover: #0D5F59;
+  --color-secondary-light: rgba(15, 118, 110, 0.1);
 
-  /* ── 背景與表面 ──────────────────────────────────────── */
-  --color-background: #FAF7F2;
+  /* ── 傳承點綴金（置頂、重點標記） ──────────────────────── */
+  --color-accent: #B45309;
+  --color-accent-light: rgba(180, 83, 9, 0.1);
+
+  /* ── 背景與表面：清爽岩灰白（卡片層次分明） ────────────── */
+  --color-background: #F4F6F9;
   --color-surface: #FFFFFF;
-  --color-surface-hover: #F5F0EB;
-  --color-surface-secondary: #F0EBE5;
+  --color-surface-hover: #F1F5F9;
+  --color-surface-secondary: #E9EEF5;
 
-  /* ── 文字 ────────────────────────────────────────────── */
-  --color-text-primary: #2D2A26;
-  --color-text-secondary: #6B6560;
-  --color-text-muted: #6E6761;
+  /* ── 文字：高對比深岩灰（40–60+ 歲清晰護眼） ──────────── */
+  --color-text-primary: #0F172A;
+  --color-text-secondary: #475569;
+  --color-text-muted: #5E6D82;
 
   /* ── 邊框 ────────────────────────────────────────────── */
-  --color-border: #E5DED6;
-  --color-border-light: #F0EBE5;
+  --color-border: #D5DCE6;
+  --color-border-light: #E8EDF3;
 
-  /* ── 語意色彩 ────────────────────────────────────────── */
-  --color-success: #2E7D6A;
-  --color-success-bg: rgba(46, 125, 106, 0.08);
-  --color-warning: #8A6200;
-  --color-warning-bg: rgba(138, 98, 0, 0.08);
-  --color-danger: #C0392B;
-  --color-danger-bg: rgba(192, 57, 43, 0.08);
-  --color-info: #2E6B8A;
-  --color-info-bg: rgba(46, 107, 138, 0.08);
+  /* ── 語意色彩（均達 WCAG AA 4.5:1 以上） ──────────────── */
+  --color-success: #0F766E;
+  --color-success-bg: rgba(15, 118, 110, 0.09);
+  --color-warning: #9A5B00;
+  --color-warning-bg: rgba(154, 91, 0, 0.09);
+  --color-danger: #B91C1C;
+  --color-danger-bg: rgba(185, 28, 28, 0.09);
+  --color-info: #1D4ED8;
+  --color-info-bg: rgba(29, 78, 216, 0.08);
 
   /* ── 普查狀態色彩（均達 WCAG AA 4.5:1 以上） ──────────── */
-  --color-status-pending: #5B5550;
-  --color-status-confirmed: #2E7D6A;
-  --color-status-updated: #2E6B8A;
-  --color-status-not-found: #C0392B;
-  --color-status-wrong-address: #8A6200;
-  --color-status-moved: #8B5E3C;
-  --color-status-deceased: #525866;
-  --color-status-new: #5948B8;
+  --color-status-pending: #475569;
+  --color-status-confirmed: #0F766E;
+  --color-status-updated: #1D4ED8;
+  --color-status-not-found: #B91C1C;
+  --color-status-wrong-address: #9A5B00;
+  --color-status-moved: #92400E;
+  --color-status-deceased: #475569;
+  --color-status-new: #6D28D9;
 
   /* ── 行內編輯與圖表語意色彩 ──────────────────────────── */
   --color-modified: #B45309;
   --color-modified-bg: rgba(180, 83, 9, 0.08);
-  --color-edit-border: #9A6B00;
-  --color-edit-focus: #7D5600;
+  --color-edit-border: #B45309;
+  --color-edit-focus: #92400E;
   --color-edit-bg: #FFFBEB;
-  --color-chart-remaining: #D8CFC4;
+  --color-chart-remaining: #CBD5E1;
 
   /* ── 間距 ────────────────────────────────────────────── */
   --spacing-xs: 4px;
@@ -66,17 +72,17 @@
   --spacing-2xl: 48px;
 
   /* ── 圓角 ────────────────────────────────────────────── */
-  --radius-sm: 4px;
+  --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-xl: 14px;
   --radius-full: 9999px;
 
-  /* ── 陰影 ────────────────────────────────────────────── */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
-  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  /* ── 陰影（細膩岩灰層次） ────────────────────────────── */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 4px 10px -2px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 10px 20px -4px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-xl: 0 20px 32px -8px rgba(15, 23, 42, 0.14);
 
   /* ── 字型 ────────────────────────────────────────────── */
   --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans TC',
@@ -155,13 +161,11 @@ input[type="button"],
 }
 
 /* ── 捲軸 ──────────────────────────────────────────────── */
-/* Standard scrollbar properties (Baseline Newly available since Dec 2024/2025) */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-border) transparent;
 }
 
-/* Legacy fallback for browsers without scrollbar-color support */
 @supports not (scrollbar-color: auto) {
   * {
     scrollbar-width: auto;
