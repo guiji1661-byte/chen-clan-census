@@ -566,46 +566,53 @@
   margin-top: 0.5mm;
 }
 
-/* ── Route Sheet ──────────────────────────────────────── */
+/* ── Route Sheet (40–50+ 歲友善大字好寫版) ─────────────── */
 .routeSheet {
-  background: #fff;
-  color: #111;
+  background: #FFFFFF;
+  color: #000000;
   padding: var(--spacing-md);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border-light);
 }
 
 .routeHeader {
-  margin-bottom: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
 }
 
 .routeHeader h2 {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 800;
+  color: #000000;
+  margin-bottom: 4px;
 }
 
 .routeHeader p {
-  font-size: 12px;
-  color: #555;
+  font-size: 14px;
+  color: #333333;
 }
 
 .routeTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  color: #000000;
+}
+
+.routeTable thead {
+  display: table-header-group;
 }
 
 .routeTable th,
 .routeTable td {
-  border: 1px solid #333;
-  padding: 6px 8px;
-  vertical-align: top;
+  border: 1px solid #333333;
+  vertical-align: middle;
   text-align: left;
+  line-height: 1.45;
 }
 
 .routeTable th {
-  background: #f0f0f0;
+  background: #EFECE7;
   font-weight: 700;
+  color: #000000;
   white-space: nowrap;
 }
 
@@ -614,43 +621,105 @@
   page-break-inside: avoid;
 }
 
+/* 大字（預設） */
+.routeLarge .routeTable {
+  font-size: 15.5px;
+}
+
+.routeLarge .routeTable th,
+.routeLarge .routeTable td {
+  padding: 9px 10px;
+}
+
+.routeLarge .routeName {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.routeLarge .subText {
+  font-size: 13px;
+  color: #333333;
+  margin-top: 2px;
+}
+
+.routeLarge .colCheck {
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+
+/* 特大字（長輩最愛） */
+.routeXLarge .routeTable {
+  font-size: 18px;
+}
+
+.routeXLarge .routeTable th,
+.routeXLarge .routeTable td {
+  padding: 12px 10px;
+}
+
+.routeXLarge .routeName {
+  font-size: 19.5px;
+  font-weight: 800;
+}
+
+.routeXLarge .subText {
+  font-size: 14.5px;
+  color: #333333;
+  margin-top: 3px;
+}
+
+.routeXLarge .colCheck {
+  font-size: 15.5px;
+  line-height: 1.85;
+  white-space: nowrap;
+}
+
+.routeXLarge .routeHeader h2 {
+  font-size: 25px;
+}
+
+.routeXLarge .routeHeader p {
+  font-size: 16px;
+}
+
+.checkPair {
+  display: inline-block;
+  margin-right: 4px;
+}
+
 .colNum {
-  width: 36px;
+  width: 44px;
   text-align: center !important;
+  white-space: nowrap;
 }
 
 .colPostal {
-  width: 48px;
+  width: 60px;
+  text-align: center !important;
   white-space: nowrap;
 }
 
 .colArea {
-  width: 80px;
+  width: 96px;
   white-space: pre-line;
 }
 
 .colName {
-  width: 110px;
+  width: 126px;
 }
 
 .colAddr {
-  min-width: 180px;
+  min-width: 210px;
 }
 
 .colPhone {
-  width: 120px;
+  width: 152px;
+  min-width: 140px;
 }
 
 .colCheck {
-  width: 110px;
-  white-space: nowrap;
-  font-size: 11px;
-}
-
-.subText {
-  font-size: 10px;
-  color: #555;
-  margin-top: 2px;
+  width: 138px;
 }
 
 /* ── Exact A4 Print Styles ────────────────────────────── */
@@ -658,6 +727,11 @@
   @page {
     size: A4 portrait;
     margin: 0;
+  }
+
+  @page route-a4 {
+    size: A4 portrait;
+    margin: 8mm;
   }
 
   .page {
@@ -707,8 +781,89 @@
   }
 
   .routeSheet {
+    page: route-a4;
     border: none;
-    padding: 10mm;
+    padding: 0;
+  }
+
+  .routeHeader h2 {
+    font-size: 16pt;
+  }
+
+  .routeHeader p {
+    font-size: 10pt;
+  }
+
+  .routeLarge .routeTable {
+    font-size: 11pt;
+  }
+
+  .routeLarge .routeTable th,
+  .routeLarge .routeTable td {
+    padding: 2.4mm 2.2mm;
+  }
+
+  .routeLarge .routeName {
+    font-size: 12pt;
+  }
+
+  .routeLarge .subText {
+    font-size: 9pt;
+  }
+
+  .routeLarge .colCheck {
+    font-size: 9.5pt;
+  }
+
+  .routeXLarge .routeTable {
+    font-size: 12.5pt;
+  }
+
+  .routeXLarge .routeTable th,
+  .routeXLarge .routeTable td {
+    padding: 3mm 2.2mm;
+  }
+
+  .routeXLarge .routeName {
+    font-size: 13.5pt;
+  }
+
+  .routeXLarge .subText {
+    font-size: 10pt;
+  }
+
+  .routeXLarge .colCheck {
+    font-size: 10.5pt;
+  }
+
+  .colNum {
+    width: 10mm;
+  }
+
+  .colPostal {
+    width: 13mm;
+  }
+
+  .colArea {
+    width: 20mm;
+  }
+
+  .colName {
+    width: 26mm;
+  }
+
+  .colAddr {
+    min-width: 0;
+    width: auto;
+  }
+
+  .colPhone {
+    width: 34mm;
+    min-width: 0;
+  }
+
+  .colCheck {
+    width: 33mm;
   }
 }
 

@@ -162,6 +162,7 @@ function PrintPageContent() {
   const [showSerial, setShowSerial] = useState(true);
   const [includeQr, setIncludeQr] = useState(false); // 預設不印 QR Code（另附通知文件）
   const [alignmentMode, setAlignmentMode] = useState(false);
+  const [routeLargeFont, setRouteLargeFont] = useState<'large' | 'xlarge'>('large');
   const [startSlot, setStartSlot] = useState(1);
   const [offsetTopMm, setOffsetTopMm] = useState(0);
   const [offsetLeftMm, setOffsetLeftMm] = useState(0);
@@ -444,6 +445,18 @@ function PrintPageContent() {
             <option value="CONFIRMED">僅已確認</option>
             <option value="UPDATED">僅已更新</option>
           </select>
+
+          {mode === 'route' && (
+            <select
+              className={styles.select}
+              value={routeLargeFont}
+              onChange={(e) => setRouteLargeFont(e.target.value as 'large' | 'xlarge')}
+              aria-label="訪查表字體大小"
+            >
+              <option value="large">字體：大字（清晰好寫）</option>
+              <option value="xlarge">字體：特大字（長輩友善）</option>
+            </select>
+          )}
         </div>
 
         {mode === 'labels' && (
@@ -683,7 +696,7 @@ function PrintPageContent() {
           ))}
         </div>
       ) : (
-        <div className={styles.routeSheet}>
+        <div className={`${styles.routeSheet} ${routeLargeFont === 'xlarge' ? styles.routeXLarge : styles.routeLarge}`}>
           <div className={styles.routeHeader}>
             <h2>宗親普查紙本訪查路線表</h2>
             <p>
@@ -694,13 +707,13 @@ function PrintPageContent() {
           <table className={styles.routeTable}>
             <thead>
               <tr>
-                <th>序</th>
-                <th>郵區</th>
-                <th>區／里</th>
-                <th>姓名（聯絡人）</th>
-                <th>地址</th>
-                <th>電話／新電話填寫欄</th>
-                <th>狀況勾選</th>
+                <th className={styles.colNum}>序</th>
+                <th className={styles.colPostal}>郵區</th>
+                <th className={styles.colArea}>區／里</th>
+                <th className={styles.colName}>姓名（聯絡人）</th>
+                <th className={styles.colAddr}>地址</th>
+                <th className={styles.colPhone}>電話／新電話填寫欄</th>
+                <th className={styles.colCheck}>狀況勾選</th>
               </tr>
             </thead>
             <tbody>
@@ -710,7 +723,7 @@ function PrintPageContent() {
                   <td className={styles.colPostal}>{m.postalCode || '—'}</td>
                   <td className={styles.colArea}>{m.district || ''}{m.village ? `\n${m.village}` : ''}</td>
                   <td className={styles.colName}>
-                    <strong>{m.name}</strong>
+                    <strong className={styles.routeName}>{m.name}</strong>
                     {m.contactName && (
                       <div className={styles.subText}>聯絡：{m.contactName}</div>
                     )}
@@ -724,7 +737,11 @@ function PrintPageContent() {
                   </td>
                   <td className={styles.colPhone}>{m.phone || m.contactPhone || ''}</td>
                   <td className={styles.colCheck}>
-                    □正確 □遷出<br />□已故 □查無
+                    <span className={styles.checkPair}>☐正確</span>{' '}
+                    <span className={styles.checkPair}>☐遷出</span>
+                    <br />
+                    <span className={styles.checkPair}>☐已故</span>{' '}
+                    <span className={styles.checkPair}>☐查無</span>
                   </td>
                 </tr>
               ))}
