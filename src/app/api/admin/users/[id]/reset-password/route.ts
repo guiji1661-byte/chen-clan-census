@@ -42,6 +42,10 @@ export const POST = withManager(async (request: NextRequest, session) => {
       return NextResponse.json({ error: '您僅能重設所屬普查人員的密碼' }, { status: 403 });
     }
 
+    if (user.role === 'SUPER_ADMIN' && session.user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: '僅限系統管理員可重設系統管理員密碼' }, { status: 403 });
+    }
+
     const passwordHash = await hashPassword(newPassword);
 
     await prisma.user.update({

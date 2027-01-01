@@ -24,6 +24,7 @@ import {
 import styles from './page.module.css';
 
 const ROLE_LABELS: Record<string, string> = {
+  SUPER_ADMIN: '系統管理員',
   ADMIN: '管理員',
   CHAIRMAN: '董事長',
   EDITOR: '編輯人員',
@@ -52,7 +53,12 @@ interface PendingConfirm {
 }
 
 function formatEditableAreas(user: UserData): string {
-  if (user.role === 'ADMIN' || user.role === 'CHAIRMAN' || user.role === 'EDITOR') {
+  if (
+    user.role === 'SUPER_ADMIN' ||
+    user.role === 'ADMIN' ||
+    user.role === 'CHAIRMAN' ||
+    user.role === 'EDITOR'
+  ) {
     return '全部縣市';
   }
 
@@ -128,9 +134,9 @@ export default function AdminPage() {
   };
 
   const isMatrixCellLocked = (user: UserData, key: PermissionKey): boolean => {
-    if (user.role === 'ADMIN') return true;
-    if (isManagerView) {
-      if (key === 'manageVolunteers' || key === 'deleteMembers') return true;
+    if (user.role === 'SUPER_ADMIN') return true;
+    if (currentUser?.role !== 'SUPER_ADMIN') {
+      if (isManagerView && (key === 'manageVolunteers' || key === 'deleteMembers')) return true;
       if (currentUser?.permissions && !currentUser.permissions[key]) return true;
     }
     return false;
@@ -184,17 +190,18 @@ export default function AdminPage() {
   };
 
   const handleResetRowPermissions = async (user: UserData) => {
-    if (user.role === 'ADMIN') return;
+    if (user.role === 'SUPER_ADMIN') return;
     setNotice(null);
     const defaults = ROLE_DEFAULT_PERMISSIONS[user.role] || ROLE_DEFAULT_PERMISSIONS.VOLUNTEER;
-    const payloadPermissions = isManagerView
-      ? Object.fromEntries(
-          PERMISSION_DEFINITIONS.filter((d) => !isMatrixCellLocked(user, d.key)).map((d) => [
-            d.key,
-            defaults[d.key],
-          ])
-        )
-      : null;
+    const payloadPermissions =
+      currentUser?.role === 'SUPER_ADMIN'
+        ? null
+        : Object.fromEntries(
+            PERMISSION_DEFINITIONS.filter((d) => !isMatrixCellLocked(user, d.key)).map((d) => [
+              d.key,
+              defaults[d.key],
+            ])
+          );
 
     try {
       const res = await fetch(`/api/admin/users/${user.id}`, {
@@ -330,13 +337,20 @@ export default function AdminPage() {
     return styles[key] || styles.roleBadge;
   };
 
-  const canDeleteUser = (user: UserData) => {
-    if (!currentUser || user.id === currentUser.id) return false;
+  const canManageTargetUser = (user: UserData) => {
+    if (!currentUser) return false;
+    if (currentUser.role === 'SUPER_ADMIN') return true;
+    if (user.role === 'SUPER_ADMIN') return false;
     if (currentUser.role === 'ADMIN') return true;
     if (currentUser.role === 'MANAGER') {
       return user.role === 'VOLUNTEER' && user.managerId === currentUser.id;
     }
     return false;
+  };
+
+  const canDeleteUser = (user: UserData) => {
+    if (!currentUser || user.id === currentUser.id) return false;
+    return canManageTargetUser(user);
   };
 
   if (loading) {
@@ -455,43 +469,49 @@ export default function AdminPage() {
                     </td>
                     <td>
                       <div className={styles.actionsRow}>
-                        <button
-                          type="button"
-                          className={styles.actionBtn}
-                          onClick={() => handleEdit(user)}
-                          title={`編輯 ${user.displayName}`}
-                          aria-label={`編輯 ${user.displayName}`}
-                        >
-                          <Pencil size={16} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.actionBtn}
-                          onClick={() => handleResetPassword(user)}
-                          title={`重設 ${user.displayName} 密碼`}
-                          aria-label={`重設 ${user.displayName} 密碼`}
-                        >
-                          <KeyRound size={16} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.actionBtnDanger}
-                          onClick={() => handleToggleStatus(user)}
-                          title={`${user.status === 'ACTIVE' ? '停用' : '啟用'} ${user.displayName}`}
-                          aria-label={`${user.status === 'ACTIVE' ? '停用' : '啟用'} ${user.displayName}`}
-                        >
-                          {user.status === 'ACTIVE' ? <UserX size={16} aria-hidden="true" /> : <UserCheck size={16} aria-hidden="true" />}
-                        </button>
-                        {canDeleteUser(user) && (
-                          <button
-                            type="button"
-                            className={styles.actionBtnDanger}
-                            onClick={() => handleDeleteUser(user)}
-                            title={`刪除 ${user.displayName}`}
-                            aria-label={`刪除 ${user.displayName}`}
-                          >
-                            <Trash2 size={16} aria-hidden="true" />
-                          </button>
+                        {canManageTargetUser(user) ? (
+                          <>
+                            <button
+                              type="button"
+                              className={styles.actionBtn}
+                              onClick={() => handleEdit(user)}
+                              title={`編輯 ${user.displayName}`}
+                              aria-label={`編輯 ${user.displayName}`}
+                            >
+                              <Pencil size={16} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.actionBtn}
+                              onClick={() => handleResetPassword(user)}
+                              title={`重設 ${user.displayName} 密碼`}
+                              aria-label={`重設 ${user.displayName} 密碼`}
+                            >
+                              <KeyRound size={16} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.actionBtnDanger}
+                              onClick={() => handleToggleStatus(user)}
+                              title={`${user.status === 'ACTIVE' ? '停用' : '啟用'} ${user.displayName}`}
+                              aria-label={`${user.status === 'ACTIVE' ? '停用' : '啟用'} ${user.displayName}`}
+                            >
+                              {user.status === 'ACTIVE' ? <UserX size={16} aria-hidden="true" /> : <UserCheck size={16} aria-hidden="true" />}
+                            </button>
+                            {canDeleteUser(user) && (
+                              <button
+                                type="button"
+                                className={styles.actionBtnDanger}
+                                onClick={() => handleDeleteUser(user)}
+                                title={`刪除 ${user.displayName}`}
+                                aria-label={`刪除 ${user.displayName}`}
+                              >
+                                <Trash2 size={16} aria-hidden="true" />
+                              </button>
+                            )}
+                          </>
+                        ) : (
+                          <span className={styles.matrixLockedHint}>受保護</span>
                         )}
                       </div>
                     </td>
@@ -525,39 +545,45 @@ export default function AdminPage() {
                   </span>
                 </div>
                 <div className={styles.cardActions}>
-                  <button
-                    type="button"
-                    className={styles.actionBtn}
-                    onClick={() => handleEdit(user)}
-                    aria-label={`編輯 ${user.displayName}`}
-                  >
-                    <Pencil size={16} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.actionBtn}
-                    onClick={() => handleResetPassword(user)}
-                    aria-label={`重設 ${user.displayName} 密碼`}
-                  >
-                    <KeyRound size={16} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.actionBtnDanger}
-                    onClick={() => handleToggleStatus(user)}
-                    aria-label={`${user.status === 'ACTIVE' ? '停用' : '啟用'} ${user.displayName}`}
-                  >
-                    {user.status === 'ACTIVE' ? <UserX size={16} aria-hidden="true" /> : <UserCheck size={16} aria-hidden="true" />}
-                  </button>
-                  {canDeleteUser(user) && (
-                    <button
-                      type="button"
-                      className={styles.actionBtnDanger}
-                      onClick={() => handleDeleteUser(user)}
-                      aria-label={`刪除 ${user.displayName}`}
-                    >
-                      <Trash2 size={16} aria-hidden="true" />
-                    </button>
+                  {canManageTargetUser(user) ? (
+                    <>
+                      <button
+                        type="button"
+                        className={styles.actionBtn}
+                        onClick={() => handleEdit(user)}
+                        aria-label={`編輯 ${user.displayName}`}
+                      >
+                        <Pencil size={16} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.actionBtn}
+                        onClick={() => handleResetPassword(user)}
+                        aria-label={`重設 ${user.displayName} 密碼`}
+                      >
+                        <KeyRound size={16} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.actionBtnDanger}
+                        onClick={() => handleToggleStatus(user)}
+                        aria-label={`${user.status === 'ACTIVE' ? '停用' : '啟用'} ${user.displayName}`}
+                      >
+                        {user.status === 'ACTIVE' ? <UserX size={16} aria-hidden="true" /> : <UserCheck size={16} aria-hidden="true" />}
+                      </button>
+                      {canDeleteUser(user) && (
+                        <button
+                          type="button"
+                          className={styles.actionBtnDanger}
+                          onClick={() => handleDeleteUser(user)}
+                          aria-label={`刪除 ${user.displayName}`}
+                        >
+                          <Trash2 size={16} aria-hidden="true" />
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <span className={styles.matrixLockedHint}>受保護</span>
                   )}
                 </div>
               </div>
@@ -596,7 +622,7 @@ export default function AdminPage() {
                     </td>
                     {PERMISSION_DEFINITIONS.map((def) => {
                       const locked = isMatrixCellLocked(user, def.key);
-                      const checked = user.role === 'ADMIN' ? true : eff[def.key];
+                      const checked = user.role === 'SUPER_ADMIN' ? true : eff[def.key];
                       const busy = savingCell === `${user.id}:${def.key}`;
                       return (
                         <td key={def.key} className={styles.matrixCell}>
@@ -613,7 +639,7 @@ export default function AdminPage() {
                       );
                     })}
                     <td className={styles.matrixCell}>
-                      {user.role !== 'ADMIN' ? (
+                      {user.role !== 'SUPER_ADMIN' ? (
                         <button
                           type="button"
                           className={styles.resetRowBtn}

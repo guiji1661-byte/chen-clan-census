@@ -4,6 +4,7 @@ import { LogoutButton } from './logout-button';
 import styles from './header.module.css';
 
 const ROLE_LABELS: Record<string, string> = {
+  SUPER_ADMIN: '系統管理員',
   ADMIN: '管理員',
   CHAIRMAN: '董事長',
   EDITOR: '編輯人員',
@@ -27,8 +28,8 @@ export function Header({ user }: HeaderProps) {
   const canCreate = user.permissions?.createMembers ?? true;
   const canReview = user.permissions?.reviewSubmissions ?? false;
   const canManageUsers =
-    user.role === 'ADMIN' ||
-    (user.role === 'MANAGER' && (user.permissions?.manageVolunteers ?? true));
+    user.role === 'SUPER_ADMIN' ||
+    ((user.role === 'ADMIN' || user.role === 'MANAGER') && (user.permissions?.manageVolunteers ?? true));
 
   return (
     <header className={styles.header}>

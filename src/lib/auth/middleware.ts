@@ -71,22 +71,23 @@ export function withAuth(handler: AuthHandler) {
   };
 }
 
-/** 僅限管理員 */
+/** 系統管理員 或 管理員 */
 export function withAdmin(handler: AuthHandler) {
   return withAuth(async (request, session) => {
-    if (session.user.role !== 'ADMIN') {
+    if (session.user.role !== 'SUPER_ADMIN' && session.user.role !== 'ADMIN') {
       return NextResponse.json({ error: '權限不足' }, { status: 403 });
     }
     return handler(request, session);
   });
 }
 
-/** 管理員 或 具 manageVolunteers 權限的普查總幹事 */
+/** 系統管理員、或具 manageVolunteers 權限的管理員 / 普查總幹事 */
 export function withManager(handler: AuthHandler) {
   return withAuth(async (request, session) => {
+    const role = session.user.role;
     const allowed =
-      session.user.role === 'ADMIN' ||
-      (session.user.role === 'MANAGER' && hasPermission(session.user, 'manageVolunteers'));
+      role === 'SUPER_ADMIN' ||
+      ((role === 'ADMIN' || role === 'MANAGER') && hasPermission(session.user, 'manageVolunteers'));
     if (!allowed) {
       return NextResponse.json({ error: '權限不足' }, { status: 403 });
     }
@@ -108,14 +109,14 @@ export function withPermission(key: PermissionKey, handler: AuthHandler) {
  * 判斷是否有全局檢視權限（可看所有區域資料）
  */
 export function hasGlobalView(role: string): boolean {
-  return ['ADMIN', 'CHAIRMAN', 'EDITOR', 'MANAGER', 'VOLUNTEER'].includes(role);
+  return ['SUPER_ADMIN', 'ADMIN', 'CHAIRMAN', 'EDITOR', 'MANAGER', 'VOLUNTEER'].includes(role);
 }
 
 /**
  * 判斷是否可編修全部縣市（不受區域限制）
  */
 export function hasGlobalEditAccess(role: string): boolean {
-  return role === 'ADMIN' || role === 'CHAIRMAN' || role === 'EDITOR';
+  return role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'CHAIRMAN' || role === 'EDITOR';
 }
 
 /**
@@ -181,13 +182,17 @@ export function hasDeleteAccess(role: string, permissions?: unknown): boolean {
 }
 
 export function hasAdminAccess(role: string): boolean {
-  return role === 'ADMIN';
+  return role === 'SUPER_ADMIN' || role === 'ADMIN';
 }
 
-/** 管理員 或 編輯員 */
+/** 系統管理員、管理員 或 編輯員 */
 export function withEditor(handler: AuthHandler) {
   return withAuth(async (request, session) => {
-    if (session.user.role !== 'ADMIN' && session.user.role !== 'EDITOR') {
+    if (
+      session.user.role !== 'SUPER_ADMIN' &&
+      session.user.role !== 'ADMIN' &&
+      session.user.role !== 'EDITOR'
+    ) {
       return NextResponse.json({ error: '權限不足' }, { status: 403 });
     }
     return handler(request, session);

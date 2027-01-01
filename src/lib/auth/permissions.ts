@@ -17,6 +17,17 @@ export type PermissionOverrides = Partial<PermissionMap>;
 export const ALL_PERMISSION_KEYS: PermissionKey[] = PERMISSION_DEFINITIONS.map((d) => d.key);
 
 export const ROLE_DEFAULT_PERMISSIONS: Record<string, PermissionMap> = {
+  SUPER_ADMIN: {
+    viewAllMembers: true,
+    editAssignedMembers: true,
+    createMembers: true,
+    deleteMembers: true,
+    importExcel: true,
+    exportExcel: true,
+    printMailing: true,
+    reviewSubmissions: true,
+    manageVolunteers: true,
+  },
   ADMIN: {
     viewAllMembers: true,
     editAssignedMembers: true,
@@ -90,8 +101,8 @@ export function getEffectivePermissions(user: {
   role: string;
   permissions?: unknown;
 }): PermissionMap {
-  if (user.role === 'ADMIN') {
-    return { ...ROLE_DEFAULT_PERMISSIONS.ADMIN };
+  if (user.role === 'SUPER_ADMIN') {
+    return { ...ROLE_DEFAULT_PERMISSIONS.SUPER_ADMIN };
   }
   const base = ROLE_DEFAULT_PERMISSIONS[user.role] || ROLE_DEFAULT_PERMISSIONS.VOLUNTEER;
   const overrides = sanitizePermissionOverrides(user.permissions) || {};

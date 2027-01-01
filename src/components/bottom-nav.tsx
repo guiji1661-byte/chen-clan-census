@@ -35,8 +35,8 @@ export function BottomNav({ userRole, permissions }: BottomNavProps) {
   const canCreate = permissions?.createMembers ?? true;
   const canReview = permissions?.reviewSubmissions ?? false;
   const canManageUsers =
-    userRole === 'ADMIN' ||
-    (userRole === 'MANAGER' && (permissions?.manageVolunteers ?? true));
+    userRole === 'SUPER_ADMIN' ||
+    ((userRole === 'ADMIN' || userRole === 'MANAGER') && (permissions?.manageVolunteers ?? true));
 
   return (
     <nav className={styles.nav} aria-label="底部導覽">

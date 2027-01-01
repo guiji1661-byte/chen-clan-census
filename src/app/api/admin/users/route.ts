@@ -29,18 +29,21 @@ function dedupeAssignments(assignments: unknown): { city: string; district: stri
   return result;
 }
 
-// 總幹事只能設定自己擁有的權限，且不可將 manageVolunteers / deleteMembers 授予普查人員
-function clampPermissionsForManager(
+// 非系統管理員只能授予自己擁有的權限；總幹事額外不可授予 manageVolunteers / deleteMembers
+function clampPermissionsForCaller(
   rawPermissions: unknown,
   caller: { role: string; permissions?: unknown }
 ) {
   const overrides = sanitizePermissionOverrides(rawPermissions);
   if (!overrides) return undefined;
+  if (caller.role === 'SUPER_ADMIN') return overrides;
+
+  const isManager = caller.role === 'MANAGER';
   const callerEffective = getEffectivePermissions(caller);
   const clamped: Record<string, boolean> = {};
   for (const key of ALL_PERMISSION_KEYS) {
     if (overrides[key] === undefined) continue;
-    if (key === 'manageVolunteers' || key === 'deleteMembers') {
+    if (isManager && (key === 'manageVolunteers' || key === 'deleteMembers')) {
       clamped[key] = false;
     } else if (overrides[key] === true && !callerEffective[key]) {
       clamped[key] = false;
@@ -149,10 +152,14 @@ export const POST = withManager(async (request: NextRequest, session) => {
       );
     }
 
-    const validRoles = ['ADMIN', 'CHAIRMAN', 'EDITOR', 'MANAGER', 'VOLUNTEER'];
+    const validRoles = ['SUPER_ADMIN', 'ADMIN', 'CHAIRMAN', 'EDITOR', 'MANAGER', 'VOLUNTEER'];
     const targetRole = isManagerCaller ? 'VOLUNTEER' : (role || 'VOLUNTEER');
     if (!validRoles.includes(targetRole)) {
       return NextResponse.json({ error: '無效的角色' }, { status: 400 });
+    }
+
+    if (targetRole === 'SUPER_ADMIN' && session.user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: '僅限系統管理員可建立系統管理員帳號' }, { status: 403 });
     }
 
     let resolvedManagerId: string | null = null;
@@ -182,9 +189,10 @@ export const POST = withManager(async (request: NextRequest, session) => {
     }
 
     const cleanAssignments = dedupeAssignments(assignments);
-    const resolvedPermissions = isManagerCaller
-      ? clampPermissionsForManager(permissions, session.user)
-      : sanitizePermissionOverrides(permissions) || undefined;
+    const resolvedPermissions =
+      targetRole === 'SUPER_ADMIN'
+        ? undefined
+        : clampPermissionsForCaller(permissions, session.user);
 
     const passwordHash = await hashPassword(String(password));
     const user = await prisma.user.create({

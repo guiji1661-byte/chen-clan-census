@@ -238,19 +238,21 @@ export default async function DashboardPage() {
       <div className={styles.greeting}>
         <h1 className={styles.greetingTitle}>你好，{user.displayName}</h1>
         <p className={styles.greetingSubtitle}>
-          {role === 'ADMIN'
+          {role === 'SUPER_ADMIN'
             ? '系統管理員總覽'
-            : role === 'CHAIRMAN'
-              ? '董事長總覽'
-              : role === 'EDITOR'
-                ? '編輯人員總覽'
-                : role === 'MANAGER'
-                  ? '普查總幹事總覽'
-                  : '我的普查進度'}
+            : role === 'ADMIN'
+              ? '管理員總覽'
+              : role === 'CHAIRMAN'
+                ? '董事長總覽'
+                : role === 'EDITOR'
+                  ? '編輯人員總覽'
+                  : role === 'MANAGER'
+                    ? '普查總幹事總覽'
+                    : '我的普查進度'}
         </p>
       </div>
 
-      {(role === 'ADMIN' || role === 'CHAIRMAN' || role === 'EDITOR') && <AdminDashboard />}
+      {(role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'CHAIRMAN' || role === 'EDITOR') && <AdminDashboard />}
       {role === 'MANAGER' && (
         <ManagerDashboard managerId={user.id} assignments={editableAssignments} />
       )}

@@ -23,6 +23,7 @@ const ROLES = [
   { value: 'EDITOR', label: '編輯人員' },
   { value: 'CHAIRMAN', label: '董事長' },
   { value: 'ADMIN', label: '管理員' },
+  { value: 'SUPER_ADMIN', label: '系統管理員' },
 ];
 
 export interface ManagerOption {
@@ -137,9 +138,9 @@ export function UserFormModal({
   };
 
   const isPermLocked = (key: PermissionKey) => {
-    if (role === 'ADMIN') return true;
-    if (isManagerCaller) {
-      if (key === 'manageVolunteers' || key === 'deleteMembers') return true;
+    if (role === 'SUPER_ADMIN') return true;
+    if (currentUserRole !== 'SUPER_ADMIN') {
+      if (isManagerCaller && (key === 'manageVolunteers' || key === 'deleteMembers')) return true;
       if (callerPermissions && !callerPermissions[key]) return true;
     }
     return false;
@@ -212,7 +213,7 @@ export function UserFormModal({
             displayName: displayName.trim(),
             ...(isManagerCaller ? {} : { role, managerId: role === 'VOLUNTEER' ? (managerId || null) : null }),
             assignments: payloadAssignments,
-            permissions: role === 'ADMIN' ? null : perms,
+            permissions: role === 'SUPER_ADMIN' ? null : perms,
           }
         : {
             username: username.trim(),
@@ -221,7 +222,7 @@ export function UserFormModal({
             role: isManagerCaller ? 'VOLUNTEER' : role,
             managerId: role === 'VOLUNTEER' ? (isManagerCaller ? currentUserId : (managerId || null)) : null,
             assignments: payloadAssignments,
-            permissions: role === 'ADMIN' ? undefined : perms,
+            permissions: role === 'SUPER_ADMIN' ? undefined : perms,
           };
 
       const res = await fetch(
@@ -314,7 +315,7 @@ export function UserFormModal({
                   value={role}
                   onChange={(e) => handleRoleChange(e.target.value)}
                 >
-                  {ROLES.map((r) => (
+                  {ROLES.filter((r) => r.value !== 'SUPER_ADMIN' || currentUserRole === 'SUPER_ADMIN').map((r) => (
                     <option key={r.value} value={r.value}>{r.label}</option>
                   ))}
                 </select>
@@ -443,23 +444,23 @@ export function UserFormModal({
           <div className={styles.areaSection}>
             <div className={styles.areaHeader}>
               <div className={styles.areaSectionTitle}>功能權限設定</div>
-              {role !== 'ADMIN' && (
+              {role !== 'SUPER_ADMIN' && (
                 <button type="button" className={styles.quickBtn} onClick={resetPermsToRoleDefault}>
                   重設為角色預設
                 </button>
               )}
             </div>
             <p className={styles.helperText}>
-              {role === 'ADMIN'
+              {role === 'SUPER_ADMIN'
                 ? '系統管理員預設擁有全部權限，無法關閉。'
                 : isManagerCaller
                   ? '您可依需要勾選授予普查人員的操作權限（無法超過您自身的權限）。'
-                  : '可針對此帳號微調個別功能權限，未異動項目依角色預設值。'}
+                  : '可針對此帳號微調個別功能權限，包含「管理員」角色亦可於此調整。'}
             </p>
             <div className={styles.permGrid}>
               {PERMISSION_DEFINITIONS.map((def) => {
                 const locked = isPermLocked(def.key);
-                const checked = role === 'ADMIN' ? true : perms[def.key];
+                const checked = role === 'SUPER_ADMIN' ? true : perms[def.key];
                 return (
                   <label
                     key={def.key}

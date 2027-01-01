@@ -29,17 +29,20 @@ function dedupeAssignments(assignments: unknown): { city: string; district: stri
   return result;
 }
 
-function clampPermissionsForManager(
+function clampPermissionsForCaller(
   rawPermissions: unknown,
   caller: { role: string; permissions?: unknown }
 ) {
   const overrides = sanitizePermissionOverrides(rawPermissions);
   if (!overrides) return null;
+  if (caller.role === 'SUPER_ADMIN') return overrides;
+
+  const isManager = caller.role === 'MANAGER';
   const callerEffective = getEffectivePermissions(caller);
   const clamped: Record<string, boolean> = {};
   for (const key of ALL_PERMISSION_KEYS) {
     if (overrides[key] === undefined) continue;
-    if (key === 'manageVolunteers' || key === 'deleteMembers') {
+    if (isManager && (key === 'manageVolunteers' || key === 'deleteMembers')) {
       clamped[key] = false;
     } else if (overrides[key] === true && !callerEffective[key]) {
       clamped[key] = false;
@@ -124,6 +127,10 @@ export const PATCH = withManager(async (request: NextRequest, session) => {
       return NextResponse.json({ error: '您僅能管理自己負責的普查人員' }, { status: 403 });
     }
 
+    if (existingUser.role === 'SUPER_ADMIN' && session.user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: '僅限系統管理員可異動系統管理員帳號' }, { status: 403 });
+    }
+
     if (status === 'INACTIVE' && id === session.user.id) {
       return NextResponse.json({ error: '無法停用自己的帳號' }, { status: 400 });
     }
@@ -138,12 +145,12 @@ export const PATCH = withManager(async (request: NextRequest, session) => {
     }
 
     if (permissions !== undefined) {
-      if (permissions === null && !isManagerCaller) {
+      if (existingUser.role === 'SUPER_ADMIN') {
+        updateData.permissions = Prisma.JsonNull;
+      } else if (permissions === null && session.user.role === 'SUPER_ADMIN') {
         updateData.permissions = Prisma.JsonNull;
       } else {
-        const nextPerms = isManagerCaller
-          ? clampPermissionsForManager(permissions, session.user)
-          : sanitizePermissionOverrides(permissions);
+        const nextPerms = clampPermissionsForCaller(permissions, session.user);
         if (nextPerms) {
           const prev = sanitizePermissionOverrides(existingUser.permissions) || {};
           updateData.permissions = { ...prev, ...nextPerms };
@@ -154,9 +161,23 @@ export const PATCH = withManager(async (request: NextRequest, session) => {
     if (!isManagerCaller) {
       const nextRole = role ?? existingUser.role;
       if (role !== undefined) {
-        const validRoles = ['ADMIN', 'CHAIRMAN', 'EDITOR', 'MANAGER', 'VOLUNTEER'];
+        const validRoles = ['SUPER_ADMIN', 'ADMIN', 'CHAIRMAN', 'EDITOR', 'MANAGER', 'VOLUNTEER'];
         if (!validRoles.includes(role)) {
           return NextResponse.json({ error: '無效的角色' }, { status: 400 });
+        }
+        if (role === 'SUPER_ADMIN' && session.user.role !== 'SUPER_ADMIN') {
+          return NextResponse.json({ error: '僅限系統管理員可指派系統管理員角色' }, { status: 403 });
+        }
+        if (existingUser.role === 'SUPER_ADMIN' && role !== 'SUPER_ADMIN') {
+          const superAdminCount = await prisma.user.count({
+            where: { role: 'SUPER_ADMIN', status: 'ACTIVE' },
+          });
+          if (superAdminCount <= 1) {
+            return NextResponse.json(
+              { error: '系統至少需要保留一位啟用中的系統管理員' },
+              { status: 400 }
+            );
+          }
         }
         updateData.role = role;
       }
@@ -271,6 +292,10 @@ export const DELETE = withManager(async (request: NextRequest, session) => {
     (user.role !== 'VOLUNTEER' || user.managerId !== session.user.id)
   ) {
     return NextResponse.json({ error: '您僅能刪除自己負責的普查人員' }, { status: 403 });
+  }
+
+  if (user.role === 'SUPER_ADMIN' && session.user.role !== 'SUPER_ADMIN') {
+    return NextResponse.json({ error: '僅限系統管理員可刪除系統管理員帳號' }, { status: 403 });
   }
 
   await prisma.user.delete({ where: { id } });

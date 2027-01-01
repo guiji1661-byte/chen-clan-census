@@ -326,6 +326,12 @@
   white-space: nowrap;
 }
 
+.roleSUPER_ADMIN {
+  composes: roleBadge;
+  background: var(--color-primary-dark);
+  color: #FFFFFF;
+}
+
 .roleADMIN {
   composes: roleBadge;
   background: var(--color-primary-light);
