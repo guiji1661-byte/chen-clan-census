@@ -272,51 +272,9 @@ async function AdminDashboard() {
       </div>
 
       <div className={styles.section}>
-        <h2 className={styles.sectionTitle}>各縣市進度</h2>
+        <h2 className={styles.sectionTitle}>各縣市分布與進度</h2>
         {data.byCity.length > 0 ? (
-          <>
-            <CityProgressChart data={data.byCity} />
-            <div className={styles.tableWrapper}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>縣市</th>
-                    <th>總數</th>
-                    <th>已普查</th>
-                    <th>進度</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.byCity.map((city) => {
-                    const pct = city.total > 0 ? Math.round((city.surveyed / city.total) * 100) : 0;
-                    return (
-                      <tr key={city.city}>
-                        <td>{city.city}</td>
-                        <td>{city.total}</td>
-                        <td>{city.surveyed}</td>
-                        <td>
-                          <div
-                            className={styles.progressBarContainer}
-                            role="progressbar"
-                            aria-label={`${city.city} 普查進度`}
-                            aria-valuenow={pct}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                          >
-                            <div
-                              className={styles.progressBarFill}
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                          <span className={styles.progressText}>{pct}%</span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </>
+          <CityProgressChart data={data.byCity} />
         ) : (
           <p className={styles.emptyState}>尚無資料</p>
         )}

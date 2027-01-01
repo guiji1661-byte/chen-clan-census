@@ -1,11 +1,143 @@
-/* ── City Progress Chart Card ─────────────────────────── */
+/* ── Unified Compact City Progress Card ───────────────── */
 .card {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: var(--spacing-lg);
+  align-items: start;
   background: var(--color-surface);
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   padding: var(--spacing-md);
-  margin-bottom: var(--spacing-lg);
+}
+
+/* ── Left: Donut Distribution Panel ───────────────────── */
+.donutPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding-right: var(--spacing-lg);
+  border-right: 1px solid var(--color-border-light);
+  min-width: 0;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-xs);
+}
+
+.panelTitle {
+  font-size: calc(var(--font-size-base) * 0.9);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.panelMeta {
+  font-size: calc(var(--font-size-base) * 0.72);
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.donutBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.donutWrap {
+  position: relative;
+  width: 100%;
+  height: 184px;
+}
+
+.donutCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-align: center;
+}
+
+.donutCenterValue {
+  font-size: calc(var(--font-size-base) * 1.15);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.donutCenterLabel {
+  font-size: calc(var(--font-size-base) * 0.65);
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
+.legendList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.legendRow,
+.legendRowLink {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 5px var(--spacing-xs);
+  border-radius: var(--radius-md);
+  font-size: calc(var(--font-size-base) * 0.74);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  min-width: 0;
+  transition: background var(--transition-fast);
+}
+
+.legendRowLink:hover {
+  background: var(--color-surface-hover);
+}
+
+.legendSwatch {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.legendName {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.legendStat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.legendShare {
+  color: var(--color-text-muted);
+  font-size: calc(var(--font-size-base) * 0.68);
+  min-width: 3.6em;
+  text-align: right;
+}
+
+/* ── Right: Compact 2-Column City Grid ────────────────── */
+.listPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-width: 0;
 }
 
 .toolbar {
@@ -13,62 +145,29 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--spacing-sm);
-  margin-bottom: var(--spacing-md);
-}
-
-.legend {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--spacing-md);
-  font-size: calc(var(--font-size-base) * 0.8);
-  color: var(--color-text-secondary);
-}
-
-.legendItem {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-}
-
-.swatchSurveyed {
-  width: 14px;
-  height: 14px;
-  border-radius: var(--radius-sm);
-  background: var(--color-secondary);
-  border: 1px solid var(--color-secondary-hover);
-  flex-shrink: 0;
-}
-
-.swatchPending {
-  width: 14px;
-  height: 14px;
-  border-radius: var(--radius-sm);
-  background: var(--color-chart-remaining);
-  border: 1px solid var(--color-text-muted);
-  flex-shrink: 0;
+  gap: var(--spacing-xs) var(--spacing-sm);
 }
 
 .sortGroup {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--spacing-xs);
+  gap: 4px;
 }
 
 .sortBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: var(--spacing-xs) var(--spacing-md);
+  min-height: 36px;
+  padding: 4px 10px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text-secondary);
-  font-size: calc(var(--font-size-base) * 0.8);
+  font-size: calc(var(--font-size-base) * 0.72);
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
   transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -80,23 +179,94 @@
 .sortBtnActive {
   composes: sortBtn;
   background: var(--color-primary);
-  color: #fff;
+  color: var(--color-surface);
   border-color: var(--color-primary);
 }
 
 .sortBtnActive:hover {
   background: var(--color-primary-hover);
-  color: #fff;
+  color: var(--color-surface);
 }
 
-.chartScroll {
-  width: 100%;
-  overflow-x: auto;
+.cityGrid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px var(--spacing-sm);
 }
 
-.chartInner {
-  min-width: 480px;
+.cityRow {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-light);
+  background: var(--color-background);
+  text-decoration: none;
+  color: var(--color-text-primary);
+  min-width: 0;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.cityRow:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-primary);
+}
+
+.cityTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.cityName {
+  font-size: calc(var(--font-size-base) * 0.78);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.cityMeta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: calc(var(--font-size-base) * 0.72);
+}
+
+.cityCount {
+  color: var(--color-text-secondary);
+}
+
+.cityRate {
+  color: var(--color-text-muted);
+  font-weight: 600;
+  min-width: 2.6em;
+  text-align: right;
+}
+
+.cityRateDone {
+  composes: cityRate;
+  color: var(--color-secondary);
+}
+
+.progressTrack {
   width: 100%;
+  height: 6px;
+  background: var(--color-chart-remaining);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--color-secondary);
+  border-radius: var(--radius-full);
+  transition: width var(--transition-normal);
 }
 
 /* ── Tooltip ──────────────────────────────────────────── */
@@ -105,14 +275,14 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
-  padding: var(--spacing-sm) var(--spacing-md);
-  font-size: calc(var(--font-size-base) * 0.85);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  font-size: calc(var(--font-size-base) * 0.75);
   color: var(--color-text-primary);
 }
 
 .tooltipTitle {
   font-weight: 700;
-  margin-bottom: var(--spacing-xs);
+  margin-bottom: 2px;
 }
 
 .tooltipRow {
@@ -125,10 +295,41 @@
 .tooltipValue {
   font-weight: 600;
   color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 768px) {
+/* ── Responsive ───────────────────────────────────────── */
+@media (max-width: 1023px) {
+  .card {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-md);
+  }
+
+  .donutPanel {
+    padding-right: 0;
+    padding-bottom: var(--spacing-md);
+    border-right: none;
+    border-bottom: 1px solid var(--color-border-light);
+  }
+
+  .donutBody {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--spacing-md);
+  }
+}
+
+@media (max-width: 639px) {
   .card {
     padding: var(--spacing-sm);
+  }
+
+  .donutBody {
+    grid-template-columns: 1fr;
+  }
+
+  .cityGrid {
+    grid-template-columns: 1fr;
   }
 }

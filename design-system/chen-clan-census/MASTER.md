@@ -98,9 +98,8 @@
 5. **Unsaved Changes Protection**:
    - Warn via `beforeunload` when `InlineEditTable` has unsaved modifications, additions, or deletions; prompt via `ConfirmDialog` before discarding edits.
 6. **Dashboard Charts (`Recharts`)**:
-   - Use **Horizontal Bar Chart** for comparing city/county survey progress (readable for Traditional Chinese labels and up to 22 counties).
-   - Pair `已普查` (`#2E7D6A`) and `待普查` (`#D8CFC4`) with direct numeric labels (`已普查/總數 (XX%)`), clear legend, sort toggle (`依總數` / `依完成率` with `aria-pressed`), and keep the full accessible `<table>` below as the tabular fallback.
-   - Respect `prefers-reduced-motion` (`isAnimationActive={!prefersReducedMotion}`).
+   - Use a **compact unified card** combining a **Top-5 + 其他縣市 Donut Chart** (showing skewed distribution clearly without tiny slivers) with a **2-column normalized progress grid** (0–100% bar per city, so small counties stay legible next to large ones, zero duplicate table).
+   - Provide sort toggles (`依總數` / `依完成率` / `北到南` with `aria-pressed`), click-through links to `/members?city=<city>`, tabular numerals, accessible `srOnly` summary, and respect `prefers-reduced-motion` (`isAnimationActive={!prefersReducedMotion}`).
 
 ---
 
