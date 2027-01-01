@@ -233,6 +233,74 @@
   color: var(--color-text-secondary);
 }
 
+/* ── Assigned Areas Card (Manager / Volunteer) ────────── */
+.assignedCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.assignedRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-sm);
+}
+
+.assignedLabel {
+  font-size: calc(var(--font-size-base) * 0.9);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.assignedHint {
+  font-size: calc(var(--font-size-base) * 0.82);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.rosterDetails {
+  margin-top: 4px;
+  padding-top: var(--spacing-sm);
+  border-top: 1px solid var(--color-border-light);
+}
+
+.rosterSummary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(var(--font-size-base) * 0.85);
+  font-weight: 600;
+  color: var(--color-primary);
+  cursor: pointer;
+  min-height: 36px;
+  list-style: none;
+}
+
+.rosterSummary::-webkit-details-marker {
+  display: none;
+}
+
+.rosterSummary::after {
+  content: '▾';
+  font-size: 0.9em;
+  transition: transform var(--transition-fast);
+}
+
+.rosterDetails[open] .rosterSummary::after {
+  transform: rotate(180deg);
+}
+
+.rosterDetailsBody {
+  margin-top: var(--spacing-sm);
+}
+
 /* ── Staff Assignments Roster ─────────────────────────── */
 .rosterGroups {
   display: flex;

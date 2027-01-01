@@ -305,6 +305,7 @@ async function getStaffRoster(): Promise<StaffRosterData> {
 
   const volunteers = volunteersRaw.map((v) => {
     const inherited = v.manager?.assignments || [];
+    const hasInherited = inherited.length > 0;
     const inheritedKeys = new Set(inherited.map((a) => `${a.city}||${a.district || ''}`));
     const chips: StaffAreaChip[] = inherited.map((a) => ({
       city: a.city,
@@ -319,7 +320,7 @@ async function getStaffRoster(): Promise<StaffRosterData> {
           city: a.city,
           district: a.district,
           label: fmt(a),
-          source: 'extra',
+          source: hasInherited ? 'extra' : 'direct',
         });
       }
     }
@@ -386,9 +387,6 @@ export default async function DashboardPage() {
         </>
       )}
 
-      {/* 所有角色皆可查看各總幹事與普查人員負責縣市（體驗模式顯示虛構團隊） */}
-      <StaffAssignmentsSection isDemo={isDemo} />
-
       {/* 全員共用：留言白板 */}
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>留言白板（交辦與支援）</h2>
@@ -448,6 +446,8 @@ function DemoDashboard() {
         </div>
       </div>
 
+      <StaffAssignmentsSection isDemo={true} />
+
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>各縣市分布與進度（模擬資料）</h2>
         <CityProgressChart data={data.byCity} />
@@ -472,115 +472,120 @@ function DemoDashboard() {
   );
 }
 
-async function StaffAssignmentsSection({ isDemo }: { isDemo: boolean }) {
+async function StaffAssignmentsContent({ isDemo }: { isDemo: boolean }) {
   const roster = isDemo ? getDemoStaffRoster() : await getStaffRoster();
   const hasAny = roster.managers.length > 0 || roster.volunteers.length > 0;
 
+  if (!hasAny) {
+    return <p className={styles.emptyState}>尚未設定啟用中的普查總幹事或普查人員</p>;
+  }
+
+  return (
+    <div className={styles.rosterGroups}>
+      {roster.managers.length > 0 && (
+        <div className={styles.rosterGroup}>
+          <h3 className={styles.rosterGroupTitle}>
+            普查總幹事（{roster.managers.length} 位）
+          </h3>
+          <div className={styles.rosterGrid}>
+            {roster.managers.map((m) => (
+              <div key={m.id} className={styles.rosterCard}>
+                <div className={styles.rosterCardHead}>
+                  <div className={styles.rosterIdentity}>
+                    <strong className={styles.rosterName}>{m.displayName}</strong>
+                    <span className={styles.rosterRoleManager}>總幹事</span>
+                  </div>
+                  <span className={styles.rosterMeta}>
+                    轄下 {m.volunteerCount} 人 · 已普查 {m.surveyed} 筆
+                  </span>
+                </div>
+                <div className={styles.areaChipRow}>
+                  {m.areas.length > 0 ? (
+                    m.areas.map((a) => (
+                      <Link
+                        key={`${m.id}-${a.label}`}
+                        href={`/members?city=${encodeURIComponent(a.city)}`}
+                        className={styles.areaChip}
+                      >
+                        <MapPin size={13} aria-hidden="true" />
+                        {a.label}
+                      </Link>
+                    ))
+                  ) : (
+                    <span className={styles.areaUnset}>尚未設定負責縣市</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {roster.volunteers.length > 0 && (
+        <div className={styles.rosterGroup}>
+          <h3 className={styles.rosterGroupTitle}>
+            普查人員（{roster.volunteers.length} 位）
+          </h3>
+          <div className={styles.rosterGrid}>
+            {roster.volunteers.map((v) => (
+              <div key={v.id} className={styles.rosterCard}>
+                <div className={styles.rosterCardHead}>
+                  <div className={styles.rosterIdentity}>
+                    <strong className={styles.rosterName}>{v.displayName}</strong>
+                    <span className={styles.rosterRoleVolunteer}>普查員</span>
+                  </div>
+                  <span className={styles.rosterMeta}>
+                    {v.managerName ? `總幹事：${v.managerName} · ` : ''}
+                    已普查 {v.surveyed} 筆
+                  </span>
+                </div>
+                <div className={styles.areaChipRow}>
+                  {v.areas.length > 0 ? (
+                    v.areas.map((a) => (
+                      <Link
+                        key={`${v.id}-${a.label}-${a.source}`}
+                        href={`/members?city=${encodeURIComponent(a.city)}`}
+                        className={
+                          a.source === 'extra'
+                            ? styles.areaChipExtra
+                            : styles.areaChip
+                        }
+                        title={
+                          a.source === 'inherited'
+                            ? '繼承自所屬總幹事'
+                            : a.source === 'extra'
+                              ? '額外指派縣市'
+                              : undefined
+                        }
+                      >
+                        <MapPin size={13} aria-hidden="true" />
+                        {a.label}
+                        {a.source === 'extra' && (
+                          <span className={styles.areaSourceTag}>額外</span>
+                        )}
+                      </Link>
+                    ))
+                  ) : (
+                    <span className={styles.areaUnset}>尚未設定負責縣市</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+async function StaffAssignmentsSection({ isDemo }: { isDemo: boolean }) {
   return (
     <div className={styles.section}>
       <h2 className={styles.sectionTitle}>
         <Users size={18} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} aria-hidden="true" />
         普查總幹事與普查人員負責縣市{isDemo ? '（模擬資料）' : ''}
       </h2>
-
-      {!hasAny ? (
-        <p className={styles.emptyState}>尚未設定啟用中的普查總幹事或普查人員</p>
-      ) : (
-        <div className={styles.rosterGroups}>
-          {roster.managers.length > 0 && (
-            <div className={styles.rosterGroup}>
-              <h3 className={styles.rosterGroupTitle}>
-                普查總幹事（{roster.managers.length} 位）
-              </h3>
-              <div className={styles.rosterGrid}>
-                {roster.managers.map((m) => (
-                  <div key={m.id} className={styles.rosterCard}>
-                    <div className={styles.rosterCardHead}>
-                      <div className={styles.rosterIdentity}>
-                        <strong className={styles.rosterName}>{m.displayName}</strong>
-                        <span className={styles.rosterRoleManager}>總幹事</span>
-                      </div>
-                      <span className={styles.rosterMeta}>
-                        轄下 {m.volunteerCount} 人 · 已普查 {m.surveyed} 筆
-                      </span>
-                    </div>
-                    <div className={styles.areaChipRow}>
-                      {m.areas.length > 0 ? (
-                        m.areas.map((a) => (
-                          <Link
-                            key={`${m.id}-${a.label}`}
-                            href={`/members?city=${encodeURIComponent(a.city)}`}
-                            className={styles.areaChip}
-                          >
-                            <MapPin size={13} aria-hidden="true" />
-                            {a.label}
-                          </Link>
-                        ))
-                      ) : (
-                        <span className={styles.areaUnset}>尚未設定負責縣市</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {roster.volunteers.length > 0 && (
-            <div className={styles.rosterGroup}>
-              <h3 className={styles.rosterGroupTitle}>
-                普查人員（{roster.volunteers.length} 位）
-              </h3>
-              <div className={styles.rosterGrid}>
-                {roster.volunteers.map((v) => (
-                  <div key={v.id} className={styles.rosterCard}>
-                    <div className={styles.rosterCardHead}>
-                      <div className={styles.rosterIdentity}>
-                        <strong className={styles.rosterName}>{v.displayName}</strong>
-                        <span className={styles.rosterRoleVolunteer}>普查員</span>
-                      </div>
-                      <span className={styles.rosterMeta}>
-                        {v.managerName ? `總幹事：${v.managerName} · ` : ''}
-                        已普查 {v.surveyed} 筆
-                      </span>
-                    </div>
-                    <div className={styles.areaChipRow}>
-                      {v.areas.length > 0 ? (
-                        v.areas.map((a) => (
-                          <Link
-                            key={`${v.id}-${a.label}-${a.source}`}
-                            href={`/members?city=${encodeURIComponent(a.city)}`}
-                            className={
-                              a.source === 'extra'
-                                ? styles.areaChipExtra
-                                : styles.areaChip
-                            }
-                            title={
-                              a.source === 'inherited'
-                                ? '繼承自所屬總幹事'
-                                : a.source === 'extra'
-                                  ? '額外指派縣市'
-                                  : undefined
-                            }
-                          >
-                            <MapPin size={13} aria-hidden="true" />
-                            {a.label}
-                            {a.source === 'extra' && (
-                              <span className={styles.areaSourceTag}>額外</span>
-                            )}
-                          </Link>
-                        ))
-                      ) : (
-                        <span className={styles.areaUnset}>尚未設定負責縣市</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      <StaffAssignmentsContent isDemo={isDemo} />
     </div>
   );
 }
@@ -670,6 +675,8 @@ async function AdminDashboard() {
         </div>
       </div>
 
+      <StaffAssignmentsSection isDemo={false} />
+
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>各縣市分布與進度</h2>
         {data.byCity.length > 0 ? (
@@ -740,28 +747,58 @@ async function ManagerDashboard({
 
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>可編修縣市與列印</h2>
-        <p className={styles.emptyState} style={{ textAlign: 'left', padding: 'var(--spacing-sm) 0' }}>
-          {data.editableLabels.length > 0
-            ? data.editableLabels.join('、')
-            : '尚未設定（請聯繫系統管理員）'}
-          （其他縣市名單仍可於「名單」頁檢視，但為唯讀）
-        </p>
-        {data.editableLabels.length > 0 && (
-          <div className={styles.quickActions}>
-            <Link href="/members?scope=assigned" className={styles.quickActionBtn}>
-              <strong>查看負責縣市名單</strong>
-              <span>{data.totalMembers.toLocaleString()} 筆</span>
-            </Link>
-            <Link href="/print?scope=assigned&mode=route" className={styles.quickActionBtn}>
-              <strong>列印紙本訪查名單</strong>
-              <span>依區里門牌排序</span>
-            </Link>
-            <Link href="/print?scope=assigned" className={styles.quickActionBtn}>
-              <strong>列印郵寄地址標籤</strong>
-              <span>WL-9226（26 格）</span>
-            </Link>
+        <div className={styles.assignedCard}>
+          <div className={styles.assignedRow}>
+            <span className={styles.assignedLabel}>負責縣市：</span>
+            <div className={styles.areaChipRow}>
+              {assignments.length > 0 ? (
+                assignments.map((a) => {
+                  const label = a.district ? `${a.city}${a.district}` : a.city;
+                  return (
+                    <Link
+                      key={label}
+                      href={`/members?city=${encodeURIComponent(a.city)}`}
+                      className={styles.areaChip}
+                    >
+                      <MapPin size={13} aria-hidden="true" />
+                      {label}
+                    </Link>
+                  );
+                })
+              ) : (
+                <span className={styles.areaUnset}>尚未設定（請聯繫系統管理員）</span>
+              )}
+            </div>
           </div>
-        )}
+          <p className={styles.assignedHint}>
+            其他縣市名單仍可於「名單」頁檢視，但為唯讀。
+          </p>
+          {data.editableLabels.length > 0 && (
+            <div className={styles.quickActions}>
+              <Link href="/members?scope=assigned" className={styles.quickActionBtn}>
+                <strong>查看負責縣市名單</strong>
+                <span>{data.totalMembers.toLocaleString()} 筆</span>
+              </Link>
+              <Link href="/print?scope=assigned&mode=route" className={styles.quickActionBtn}>
+                <strong>列印紙本訪查名單</strong>
+                <span>依區里門牌排序</span>
+              </Link>
+              <Link href="/print?scope=assigned" className={styles.quickActionBtn}>
+                <strong>列印郵寄地址標籤</strong>
+                <span>WL-9226（26 格）</span>
+              </Link>
+            </div>
+          )}
+          <details className={styles.rosterDetails}>
+            <summary className={styles.rosterSummary}>
+              <Users size={15} aria-hidden="true" />
+              查看全體總幹事與普查人員負責縣市
+            </summary>
+            <div className={styles.rosterDetailsBody}>
+              <StaffAssignmentsContent isDemo={false} />
+            </div>
+          </details>
+        </div>
       </div>
 
       <div className={styles.section}>
@@ -817,29 +854,58 @@ async function VolunteerDashboard({
 
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>負責縣市與列印</h2>
-        <p className={styles.emptyState} style={{ textAlign: 'left', padding: 'var(--spacing-sm) 0' }}>
-          所屬普查總幹事：{data.managerName || '未指定'}
-          <br />
-          可編修縣市：
-          {data.editableLabels.length > 0 ? data.editableLabels.join('、') : '尚未設定'}
-          （其他縣市名單仍可檢視，但為唯讀）
-        </p>
-        {data.editableLabels.length > 0 && (
-          <div className={styles.quickActions}>
-            <Link href="/members?scope=assigned" className={styles.quickActionBtn}>
-              <strong>查看負責縣市名單</strong>
-              <span>{data.totalAssigned.toLocaleString()} 筆</span>
-            </Link>
-            <Link href="/print?scope=assigned&mode=route" className={styles.quickActionBtn}>
-              <strong>列印負責縣市訪查表</strong>
-              <span>依區里門牌排序</span>
-            </Link>
-            <Link href="/print?scope=assigned" className={styles.quickActionBtn}>
-              <strong>列印郵寄地址標籤</strong>
-              <span>WL-9226（26 格）</span>
-            </Link>
+        <div className={styles.assignedCard}>
+          <div className={styles.assignedRow}>
+            <span className={styles.assignedLabel}>負責縣市：</span>
+            <div className={styles.areaChipRow}>
+              {editableAssignments.length > 0 ? (
+                editableAssignments.map((a) => {
+                  const label = a.district ? `${a.city}${a.district}` : a.city;
+                  return (
+                    <Link
+                      key={label}
+                      href={`/members?city=${encodeURIComponent(a.city)}`}
+                      className={styles.areaChip}
+                    >
+                      <MapPin size={13} aria-hidden="true" />
+                      {label}
+                    </Link>
+                  );
+                })
+              ) : (
+                <span className={styles.areaUnset}>尚未設定</span>
+              )}
+            </div>
           </div>
-        )}
+          <p className={styles.assignedHint}>
+            所屬普查總幹事：{data.managerName || '未指定'}（其他縣市名單仍可檢視，但為唯讀）
+          </p>
+          {data.editableLabels.length > 0 && (
+            <div className={styles.quickActions}>
+              <Link href="/members?scope=assigned" className={styles.quickActionBtn}>
+                <strong>查看負責縣市名單</strong>
+                <span>{data.totalAssigned.toLocaleString()} 筆</span>
+              </Link>
+              <Link href="/print?scope=assigned&mode=route" className={styles.quickActionBtn}>
+                <strong>列印負責縣市訪查表</strong>
+                <span>依區里門牌排序</span>
+              </Link>
+              <Link href="/print?scope=assigned" className={styles.quickActionBtn}>
+                <strong>列印郵寄地址標籤</strong>
+                <span>WL-9226（26 格）</span>
+              </Link>
+            </div>
+          )}
+          <details className={styles.rosterDetails}>
+            <summary className={styles.rosterSummary}>
+              <Users size={15} aria-hidden="true" />
+              查看全體總幹事與普查人員負責縣市
+            </summary>
+            <div className={styles.rosterDetailsBody}>
+              <StaffAssignmentsContent isDemo={false} />
+            </div>
+          </details>
+        </div>
       </div>
 
       <div className={styles.section}>

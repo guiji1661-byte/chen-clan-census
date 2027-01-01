@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v1.13.0';
+export const APP_VERSION = 'v1.13.1';
 
 export interface ChangelogEntry {
   version: string;
@@ -8,6 +8,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.13.1',
+    date: '2027-01-01',
+    title: '最佳化首頁負責縣市位置並修正「額外」標籤顯示',
+    items: [
+      '普查總幹事與普查人員登入後，負責縣市膠囊標籤直接整合至首頁最上方「負責縣市與列印」卡片內，並提供摺疊檢視全體分工，移除底部重複區塊。',
+      '管理端（系統管理員／管理員／董事長／編輯）將「普查總幹事與普查人員負責縣市」總覽上移至 KPI 卡片正下方。',
+      '修正尚未指派總幹事（無繼承縣市）的普查人員被誤標為「額外」標籤的顯示問題。',
+    ],
+  },
   {
     version: 'v1.13.0',
     date: '2027-01-01',
