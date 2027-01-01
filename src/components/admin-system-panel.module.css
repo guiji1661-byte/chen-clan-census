@@ -80,6 +80,87 @@
   margin-top: 2px;
 }
 
+.previewBrand {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.previewLogoImg {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.previewLogoFallback {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.logoUploadRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.hiddenFileInput {
+  display: none;
+}
+
+.uploadBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px var(--spacing-md);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  font-size: calc(var(--font-size-base) * 0.84);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.uploadBtn:hover {
+  background: var(--color-surface-hover);
+}
+
+.removeLogoBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-danger);
+  font-size: calc(var(--font-size-base) * 0.82);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.removeLogoBtn:hover {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
+}
+
+.logoHint {
+  font-size: calc(var(--font-size-base) * 0.74);
+  color: var(--color-text-muted);
+}
+
 .fieldGrid {
   display: grid;
   grid-template-columns: 1fr;

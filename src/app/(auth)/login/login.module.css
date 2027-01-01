@@ -42,6 +42,15 @@
   margin-bottom: var(--spacing-md);
 }
 
+.logoImg {
+  display: block;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  margin: 0 auto var(--spacing-md);
+  border-radius: var(--radius-md);
+}
+
 .title {
   font-size: 1.75rem;
   font-weight: 700;

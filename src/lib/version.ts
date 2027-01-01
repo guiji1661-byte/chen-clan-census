@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v1.9.0';
+export const APP_VERSION = 'v1.10.0';
 
 export interface ChangelogEntry {
   version: string;
@@ -8,6 +8,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.10.0',
+    date: '2027-01-01',
+    title: '新增系統 Logo 上傳與全站套用',
+    items: [
+      '系統管理員可於「系統與版本」上傳 PNG / JPG / WebP Logo（前端自動壓縮至 256×256 內並儲存於資料庫，免外掛空間），支援一鍵移除還原預設圖示。',
+      '上傳後同步套用至全站頂部導覽列與登入頁。',
+    ],
+  },
   {
     version: 'v1.9.0',
     date: '2027-01-01',

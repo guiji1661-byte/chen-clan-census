@@ -51,6 +51,7 @@ export default async function MainLayout({
         siteTitle={settings.siteTitle}
         siteSubtitle={settings.siteSubtitle}
         siteTitleShort={settings.siteTitleShort}
+        siteLogo={settings.siteLogo}
       />
       <main className={styles.mainContent}>{children}</main>
       <footer className={styles.footer}>

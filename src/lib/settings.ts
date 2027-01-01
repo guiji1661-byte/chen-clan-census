@@ -8,12 +8,21 @@ export const SETTING_KEYS = {
   SITE_TITLE: 'site_title',
   SITE_SUBTITLE: 'site_subtitle',
   SITE_TITLE_SHORT: 'site_title_short',
+  SITE_LOGO: 'site_logo',
 } as const;
 
 export interface SiteSettings {
   siteTitle: string;
   siteSubtitle: string;
   siteTitleShort: string;
+  siteLogo: string | null;
+}
+
+export function isValidLogoDataUrl(val: string): boolean {
+  return (
+    val.length <= 350_000 &&
+    /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(val)
+  );
 }
 
 export async function getSiteSettings(): Promise<SiteSettings> {
@@ -25,6 +34,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
             SETTING_KEYS.SITE_TITLE,
             SETTING_KEYS.SITE_SUBTITLE,
             SETTING_KEYS.SITE_TITLE_SHORT,
+            SETTING_KEYS.SITE_LOGO,
           ],
         },
       },
@@ -38,14 +48,17 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       : DEFAULT_SITE_SUBTITLE;
     const siteTitleShort =
       map.get(SETTING_KEYS.SITE_TITLE_SHORT)?.trim() || DEFAULT_SITE_TITLE_SHORT;
+    const rawLogo = map.get(SETTING_KEYS.SITE_LOGO)?.trim() || '';
+    const siteLogo = rawLogo && isValidLogoDataUrl(rawLogo) ? rawLogo : null;
 
-    return { siteTitle, siteSubtitle, siteTitleShort };
+    return { siteTitle, siteSubtitle, siteTitleShort, siteLogo };
   } catch (error) {
     console.error('Failed to load site settings:', error);
     return {
       siteTitle: DEFAULT_SITE_TITLE,
       siteSubtitle: DEFAULT_SITE_SUBTITLE,
       siteTitleShort: DEFAULT_SITE_TITLE_SHORT,
+      siteLogo: null,
     };
   }
 }

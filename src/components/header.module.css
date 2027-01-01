@@ -24,8 +24,8 @@
 
 .brandLink {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  align-items: center;
+  gap: 10px;
   text-decoration: none;
   line-height: 1.2;
   min-width: 0;
@@ -36,6 +36,28 @@
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
   cursor: pointer;
   transition: background var(--transition-fast);
+}
+
+.brandLinkWithLogo {
+  composes: brandLink;
+  border-left: none;
+  padding-left: 6px;
+  border-radius: var(--radius-md);
+}
+
+.brandLogo {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
 }
 
 .brandLink:hover {

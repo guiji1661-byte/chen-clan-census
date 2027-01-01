@@ -25,6 +25,7 @@ interface HeaderProps {
   siteTitle?: string;
   siteSubtitle?: string;
   siteTitleShort?: string;
+  siteLogo?: string | null;
 }
 
 export function Header({
@@ -32,6 +33,7 @@ export function Header({
   siteTitle = '宗親普查系統',
   siteSubtitle = '',
   siteTitleShort = '普查系統',
+  siteLogo = null,
 }: HeaderProps) {
   const canCreate = user.permissions?.createMembers ?? true;
   const canReview = user.permissions?.reviewSubmissions ?? false;
@@ -42,12 +44,23 @@ export function Header({
   return (
     <header className={styles.header}>
       <div className={styles.left}>
-        <Link href="/" className={styles.brandLink} aria-label={`${siteTitle}，回到首頁`} title="回到首頁">
-          <span className={styles.title}>{siteTitle}</span>
-          <span className={styles.titleShort}>{siteTitleShort}</span>
-          {siteSubtitle && (
-            <span className={styles.subtitle}>{siteSubtitle}</span>
+        <Link
+          href="/"
+          className={siteLogo ? styles.brandLinkWithLogo : styles.brandLink}
+          aria-label={`${siteTitle}，回到首頁`}
+          title="回到首頁"
+        >
+          {siteLogo && (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={siteLogo} alt="" className={styles.brandLogo} aria-hidden="true" />
           )}
+          <span className={styles.brandText}>
+            <span className={styles.title}>{siteTitle}</span>
+            <span className={styles.titleShort}>{siteTitleShort}</span>
+            {siteSubtitle && (
+              <span className={styles.subtitle}>{siteSubtitle}</span>
+            )}
+          </span>
         </Link>
       </div>
 

@@ -1,10 +1,55 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, RefreshCw, History, Settings2 } from 'lucide-react';
+import { Save, RefreshCw, History, Settings2, Upload, Trash2, Landmark } from 'lucide-react';
 import { APP_VERSION, CHANGELOG } from '@/lib/version';
 import styles from './admin-system-panel.module.css';
+
+function compressImageToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('讀取圖片失敗'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('不支援或損壞的圖片格式'));
+      img.onload = () => {
+        const maxDim = 256;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          const ratio = Math.min(maxDim / w, maxDim / h);
+          w = Math.max(1, Math.round(w * ratio));
+          h = Math.max(1, Math.round(h * ratio));
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('瀏覽器不支援圖片縮放'));
+          return;
+        }
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        // 優先輸出透明支援佳且體積小的 WebP，否則退回 PNG
+        const webp = canvas.toDataURL('image/webp', 0.88);
+        if (webp.startsWith('data:image/webp') && webp.length <= 300_000) {
+          resolve(webp);
+          return;
+        }
+        const png = canvas.toDataURL('image/png');
+        if (png.length <= 340_000) {
+          resolve(png);
+          return;
+        }
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 const ACTION_LABELS: Record<string, string> = {
   SYSTEM_SETTINGS_UPDATED: '更新系統標題設定',
@@ -48,6 +93,7 @@ function summarizeDetails(details: Record<string, unknown> | null): string {
   }
   if (typeof details.siteTitle === 'string') parts.push(`主標：${details.siteTitle}`);
   if (typeof details.siteSubtitle === 'string') parts.push(`次標：${details.siteSubtitle || '（留空）'}`);
+  if (details.logoUpdated === true) parts.push(details.hasLogo ? '已更新 Logo' : '已移除 Logo');
   if (typeof details.city === 'string') parts.push(`縣市：${details.city}`);
   return parts.join(' · ');
 }
@@ -58,9 +104,11 @@ export function AdminSystemPanel({
   onNotice: (notice: { type: 'success' | 'error'; text: string }) => void;
 }) {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [siteTitle, setSiteTitle] = useState('宗親普查系統');
   const [siteSubtitle, setSiteSubtitle] = useState('祭祖名單普查管理');
   const [siteTitleShort, setSiteTitleShort] = useState('普查系統');
+  const [siteLogo, setSiteLogo] = useState<string | null>(null);
   const [loadingSettings, setLoadingSettings] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -76,6 +124,7 @@ export function AdminSystemPanel({
         setSiteTitle(data.settings?.siteTitle || '宗親普查系統');
         setSiteSubtitle(data.settings?.siteSubtitle ?? '祭祖名單普查管理');
         setSiteTitleShort(data.settings?.siteTitleShort || '普查系統');
+        setSiteLogo(data.settings?.siteLogo || null);
       }
     } catch (err) {
       console.error('Failed to load settings:', err);
@@ -104,6 +153,34 @@ export function AdminSystemPanel({
     loadAudit();
   }, [loadSettings, loadAudit]);
 
+  const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      onNotice({ type: 'error', text: 'Logo 僅支援 PNG、JPG 或 WebP 圖片格式' });
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      onNotice({ type: 'error', text: '原始圖片請小於 5 MB' });
+      return;
+    }
+
+    try {
+      const dataUrl = await compressImageToDataUrl(file);
+      if (dataUrl.length > 350_000) {
+        onNotice({ type: 'error', text: '圖片壓縮後仍超過 250 KB，請改用較簡潔的圖片' });
+        return;
+      }
+      setSiteLogo(dataUrl);
+      onNotice({ type: 'success', text: 'Logo 已載入預覽，請點下方「儲存標題與 Logo 設定」生效' });
+    } catch (err) {
+      onNotice({ type: 'error', text: err instanceof Error ? err.message : '圖片處理失敗' });
+    }
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!siteTitle.trim()) {
@@ -120,6 +197,7 @@ export function AdminSystemPanel({
           siteTitle: siteTitle.trim(),
           siteSubtitle: siteSubtitle.trim(),
           siteTitleShort: siteTitleShort.trim(),
+          siteLogo,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -128,7 +206,8 @@ export function AdminSystemPanel({
       setSiteTitle(data.settings.siteTitle);
       setSiteSubtitle(data.settings.siteSubtitle);
       setSiteTitleShort(data.settings.siteTitleShort);
-      onNotice({ type: 'success', text: '系統主標與次標已更新並立即生效' });
+      setSiteLogo(data.settings.siteLogo || null);
+      onNotice({ type: 'success', text: '系統標題與 Logo 已更新並立即生效' });
       router.refresh();
       loadAudit();
     } catch (err) {
@@ -157,12 +236,55 @@ export function AdminSystemPanel({
           <p className={styles.mutedText}>載入設定中...</p>
         ) : (
           <form onSubmit={handleSaveSettings} className={styles.form}>
-            <div className={styles.previewBox} aria-label="標題即時預覽">
+            <div className={styles.previewBox} aria-label="標題與 Logo 即時預覽">
               <div className={styles.previewLabel}>預覽效果（頂部導覽列／登入頁）</div>
-              <div className={styles.previewTitle}>{siteTitle || '（未填主標）'}</div>
-              {siteSubtitle && (
-                <div className={styles.previewSubtitle}>{siteSubtitle}</div>
+              <div className={styles.previewBrand}>
+                {siteLogo ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={siteLogo} alt="Logo 預覽" className={styles.previewLogoImg} />
+                ) : (
+                  <div className={styles.previewLogoFallback}>
+                    <Landmark size={24} aria-hidden="true" />
+                  </div>
+                )}
+                <div>
+                  <div className={styles.previewTitle}>{siteTitle || '（未填主標）'}</div>
+                  {siteSubtitle && (
+                    <div className={styles.previewSubtitle}>{siteSubtitle}</div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.logoUploadRow}>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className={styles.hiddenFileInput}
+                onChange={handleLogoFileChange}
+              />
+              <button
+                type="button"
+                className={styles.uploadBtn}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload size={16} aria-hidden="true" />
+                {siteLogo ? '更換 Logo' : '上傳 Logo'}
+              </button>
+              {siteLogo && (
+                <button
+                  type="button"
+                  className={styles.removeLogoBtn}
+                  onClick={() => setSiteLogo(null)}
+                >
+                  <Trash2 size={16} aria-hidden="true" />
+                  移除 Logo（恢復預設圖示）
+                </button>
               )}
+              <span className={styles.logoHint}>
+                支援 PNG / JPG / WebP（建議透明底方形），自動壓縮至 256×256 內。
+              </span>
             </div>
 
             <div className={styles.fieldGrid}>
@@ -214,7 +336,7 @@ export function AdminSystemPanel({
             <div className={styles.actions}>
               <button type="submit" className={styles.saveBtn} disabled={saving}>
                 <Save size={18} aria-hidden="true" />
-                {saving ? '儲存中...' : '儲存標題設定'}
+                {saving ? '儲存中...' : '儲存標題與 Logo 設定'}
               </button>
             </div>
           </form>
