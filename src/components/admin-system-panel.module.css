@@ -257,6 +257,95 @@
   color: var(--color-primary);
 }
 
+/* ── Demo Toggle ──────────────────────────────────────── */
+.demoStatusOn,
+.demoStatusOff {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px var(--spacing-sm);
+  border-radius: var(--radius-full);
+  font-size: calc(var(--font-size-base) * 0.78);
+  font-weight: 700;
+}
+
+.demoStatusOn {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.demoStatusOff {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+}
+
+.demoToggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+}
+
+.demoToggleDesc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 220px;
+  font-size: calc(var(--font-size-base) * 0.84);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.demoToggleDesc strong {
+  color: var(--color-text-primary);
+  font-size: calc(var(--font-size-base) * 0.92);
+}
+
+.demoBtnOpen,
+.demoBtnClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-radius: var(--radius-md);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.demoBtnOpen {
+  border: none;
+  background: var(--color-accent);
+  color: #FFFFFF;
+}
+
+.demoBtnOpen:hover {
+  opacity: 0.92;
+}
+
+.demoBtnClose {
+  border: 1px solid var(--color-danger);
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+
+.demoBtnClose:hover {
+  background: var(--color-danger-bg);
+}
+
+.demoBtnOpen:disabled,
+.demoBtnClose:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* ── Changelog ────────────────────────────────────────── */
 .changelogList {
   display: flex;

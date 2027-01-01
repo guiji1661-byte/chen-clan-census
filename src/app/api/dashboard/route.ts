@@ -5,10 +5,22 @@ import {
   hasGlobalEditAccess,
   getEffectiveEditableAssignments,
 } from '@/lib/auth/middleware';
+import { getDemoDashboardData, isDemoUser } from '@/lib/demo-data';
 
 // GET /api/dashboard — 儀表板統計數據（全部登入角色皆可看全國統計，並提供本人可編修範圍）
 export const GET = withAuth(async (_request: NextRequest, session) => {
   try {
+    if (isDemoUser(session.user)) {
+      const demo = getDemoDashboardData();
+      return NextResponse.json({
+        totalMembers: demo.totalMembers,
+        byStatus: demo.byStatus,
+        byCity: demo.byCity,
+        recentActivity: demo.recentActivity,
+        editableAssignments: [],
+        isDemo: true,
+      });
+    }
     const { role } = session.user;
 
     // 總人數（全國）

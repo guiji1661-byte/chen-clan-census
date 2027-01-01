@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getSessionFromCookie } from '@/lib/auth/session';
 import { getEffectiveEditableAssignments } from '@/lib/auth/middleware';
 import { prisma } from '@/lib/db/client';
+import { getDemoDashboardData, isDemoUser } from '@/lib/demo-data';
 import { CityProgressChart } from '@/components/city-progress-chart';
 import { MessageBoard } from '@/components/message-board';
 import styles from './page.module.css';
@@ -232,6 +233,7 @@ export default async function DashboardPage() {
 
   const { user } = session;
   const role = user.role as string;
+  const isDemo = isDemoUser(user);
   const editableAssignments = getEffectiveEditableAssignments(user);
 
   return (
@@ -239,34 +241,42 @@ export default async function DashboardPage() {
       <div className={styles.greeting}>
         <h1 className={styles.greetingTitle}>你好，{user.displayName}</h1>
         <p className={styles.greetingSubtitle}>
-          {role === 'SUPER_ADMIN'
-            ? '系統管理員總覽'
-            : role === 'ADMIN'
-              ? '管理員總覽'
-              : role === 'CHAIRMAN'
-                ? '董事長總覽'
-                : role === 'EDITOR'
-                  ? '編輯人員總覽'
-                  : role === 'MANAGER'
-                    ? '普查總幹事總覽'
-                    : '我的普查進度'}
+          {isDemo
+            ? '體驗瀏覽總覽（全站顯示模擬示範資料，不含任何真實宗親個資）'
+            : role === 'SUPER_ADMIN'
+              ? '系統管理員總覽'
+              : role === 'ADMIN'
+                ? '管理員總覽'
+                : role === 'CHAIRMAN'
+                  ? '董事長總覽'
+                  : role === 'EDITOR'
+                    ? '編輯人員總覽'
+                    : role === 'MANAGER'
+                      ? '普查總幹事總覽'
+                      : '我的普查進度'}
         </p>
       </div>
 
-      {(role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'CHAIRMAN' || role === 'EDITOR') && <AdminDashboard />}
-      {role === 'MANAGER' && (
-        <ManagerDashboard managerId={user.id} assignments={editableAssignments} />
-      )}
-      {role === 'VOLUNTEER' && (
-        <VolunteerDashboard
-          userId={user.id}
-          managerName={user.manager?.displayName || null}
-          editableAssignments={editableAssignments}
-        />
-      )}
+      {isDemo ? (
+        <DemoDashboard />
+      ) : (
+        <>
+          {(role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'CHAIRMAN' || role === 'EDITOR') && <AdminDashboard />}
+          {role === 'MANAGER' && (
+            <ManagerDashboard managerId={user.id} assignments={editableAssignments} />
+          )}
+          {role === 'VOLUNTEER' && (
+            <VolunteerDashboard
+              userId={user.id}
+              managerName={user.manager?.displayName || null}
+              editableAssignments={editableAssignments}
+            />
+          )}
 
-      {/* 所有等級皆可瀏覽的全國各縣市分布與進度 + 開放數據 */}
-      {(role === 'MANAGER' || role === 'VOLUNTEER') && <NationwideOverview />}
+          {/* 所有等級皆可瀏覽的全國各縣市分布與進度 + 開放數據 */}
+          {(role === 'MANAGER' || role === 'VOLUNTEER') && <NationwideOverview />}
+        </>
+      )}
 
       {/* 全員共用：留言白板 */}
       <div className={styles.section}>
@@ -274,10 +284,80 @@ export default async function DashboardPage() {
         <MessageBoard
           currentUserId={user.id}
           currentUserRole={role}
-          isReadOnly={user.username === 'demo'}
+          isReadOnly={isDemo}
         />
       </div>
     </div>
+  );
+}
+
+function DemoDashboard() {
+  const data = getDemoDashboardData();
+
+  return (
+    <>
+      <div className={styles.statsGrid}>
+        <div className={styles.statCard}>
+          <span className={styles.statLabel}>示範總筆數</span>
+          <span className={styles.statValuePrimary}>{data.totalMembers.toLocaleString()}</span>
+        </div>
+        <div className={styles.statCard}>
+          <span className={styles.statLabel}>已普查（模擬）</span>
+          <span className={styles.statValueSuccess}>{data.surveyed.toLocaleString()}</span>
+        </div>
+        <div className={styles.statCard}>
+          <span className={styles.statLabel}>未普查（模擬）</span>
+          <span className={styles.statValueWarning}>{data.pending.toLocaleString()}</span>
+        </div>
+        <div className={styles.statCard}>
+          <span className={styles.statLabel}>新增（模擬）</span>
+          <span className={styles.statValueInfo}>{data.newCount.toLocaleString()}</span>
+        </div>
+      </div>
+
+      <div className={styles.section}>
+        <h2 className={styles.sectionTitle}>模擬操作快捷入口</h2>
+        <div className={styles.quickActions}>
+          <Link href="/members" className={styles.quickActionBtn}>
+            <strong>瀏覽模擬宗親名單</strong>
+            <span>{data.totalMembers} 筆虛擬範例</span>
+          </Link>
+          <Link href="/print?mode=route" className={styles.quickActionBtn}>
+            <strong>預覽紙本訪查路線表</strong>
+            <span>大字／特大字列印版面</span>
+          </Link>
+          <Link href="/print" className={styles.quickActionBtn}>
+            <strong>預覽郵寄地址標籤</strong>
+            <span>WL-9226（26 格）</span>
+          </Link>
+          <Link href="/guide" className={styles.quickActionBtn}>
+            <strong>開啟圖文操作說明</strong>
+            <span>完整使用流程教學</span>
+          </Link>
+        </div>
+      </div>
+
+      <div className={styles.section}>
+        <h2 className={styles.sectionTitle}>各縣市分布與進度（模擬資料）</h2>
+        <CityProgressChart data={data.byCity} />
+      </div>
+
+      <div className={styles.section}>
+        <h2 className={styles.sectionTitle}>最近普查活動（模擬資料）</h2>
+        <ul className={styles.activityList}>
+          {data.recentActivity.map((item) => (
+            <li key={item.id} className={styles.activityItem}>
+              <span className={styles.activityName}>{item.name}</span>
+              <span className={styles.activityDetail}>
+                {STATUS_LABELS[item.surveyStatus] || item.surveyStatus}
+                {item.surveyedBy && ` — ${item.surveyedBy.displayName}`}
+              </span>
+              <span className={styles.activityTime}>{timeAgo(item.surveyedAt)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
   );
 }
 

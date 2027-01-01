@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, AlertCircle, Compass } from 'lucide-react';
 import styles from './login.module.css';
 
-export default function LoginForm() {
+export default function LoginForm({ demoEnabled = true }: { demoEnabled?: boolean }) {
   const router = useRouter();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -135,22 +135,26 @@ export default function LoginForm() {
         {loading ? '登入中…' : '登入'}
       </button>
 
-      <div className={styles.divider}>
-        <span>或</span>
-      </div>
+      {demoEnabled && (
+        <>
+          <div className={styles.divider}>
+            <span>或</span>
+          </div>
 
-      <button
-        type="button"
-        className={styles.demoButton}
-        onClick={handleDemoLogin}
-        disabled={busy}
-      >
-        <Compass size={18} aria-hidden="true" />
-        {demoLoading ? '進入體驗模式…' : '以體驗帳號瀏覽（唯讀）'}
-      </button>
-      <p className={styles.demoHint}>
-        可瀏覽圖表、名單、操作說明與列印預覽，無法修改或刪除資料
-      </p>
+          <button
+            type="button"
+            className={styles.demoButton}
+            onClick={handleDemoLogin}
+            disabled={busy}
+          >
+            <Compass size={18} aria-hidden="true" />
+            {demoLoading ? '進入體驗模式…' : '以體驗帳號瀏覽（模擬資料）'}
+          </button>
+          <p className={styles.demoHint}>
+            使用獨立模擬假資料展示，不含任何真實宗親個資，僅供唯讀瀏覽
+          </p>
+        </>
+      )}
     </form>
   );
 }

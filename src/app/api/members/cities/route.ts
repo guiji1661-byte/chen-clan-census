@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
 import { withAuth, hasGlobalView } from '@/lib/auth/middleware';
+import { getDemoCities, isDemoUser } from '@/lib/demo-data';
 
 // 台灣縣市由北到南排序
 const NORTH_TO_SOUTH_ORDER: Record<string, number> = {
@@ -31,6 +32,9 @@ const NORTH_TO_SOUTH_ORDER: Record<string, number> = {
 // GET /api/members/cities — 取得所有城市列表（含筆數，供篩選用）
 export const GET = withAuth(async (_request, session) => {
   try {
+    if (isDemoUser(session.user)) {
+      return NextResponse.json({ cities: getDemoCities() });
+    }
     const { role, assignments } = session.user;
 
     if (hasGlobalView(role)) {

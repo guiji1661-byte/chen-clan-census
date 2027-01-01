@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
 import { withAuth } from '@/lib/auth/middleware';
+import { getDemoBoardMessages, isDemoUser } from '@/lib/demo-data';
 
 const VALID_CATEGORIES = ['NOTICE', 'SUPPORT', 'QUESTION', 'SHARE'] as const;
 type BoardCategoryValue = (typeof VALID_CATEGORIES)[number];
@@ -11,6 +12,10 @@ export const GET = withAuth(async (request: NextRequest, session) => {
     const { searchParams } = new URL(request.url);
     const category = (searchParams.get('category') || '').toUpperCase();
     const filter = searchParams.get('filter') || '';
+
+    if (isDemoUser(session.user)) {
+      return NextResponse.json({ messages: getDemoBoardMessages({ category, filter }) });
+    }
     const isAnyAdmin =
       session.user.role === 'SUPER_ADMIN' || session.user.role === 'ADMIN';
 

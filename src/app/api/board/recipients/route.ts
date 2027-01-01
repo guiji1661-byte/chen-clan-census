@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
 import { withAuth } from '@/lib/auth/middleware';
+import { getDemoBoardRecipients, isDemoUser } from '@/lib/demo-data';
 
 // GET /api/board/recipients — 取得可指定留言對象的啟用中人員精簡清單
 export const GET = withAuth(async (_request, session) => {
   try {
+    if (isDemoUser(session.user)) {
+      return NextResponse.json({ recipients: getDemoBoardRecipients() });
+    }
     const users = await prisma.user.findMany({
       where: {
         status: 'ACTIVE',

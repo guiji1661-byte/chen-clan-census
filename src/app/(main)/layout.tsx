@@ -56,7 +56,7 @@ export default async function MainLayout({
       />
       {isDemo && (
         <div className={styles.demoBanner} role="status">
-          目前為「<strong>體驗帳號</strong>」唯讀瀏覽模式：可檢視圖表、名單、操作說明與預覽列印，無法修改、刪除或張貼留言。
+          目前為「<strong>體驗帳號</strong>」沙盒模式：全站僅顯示<strong>獨立模擬假資料</strong>（不含任何真實宗親地址、姓名與電話），可供安全瀏覽操作與預覽列印，無法修改或張貼資料。
         </div>
       )}
       <main className={styles.mainContent}>{children}</main>

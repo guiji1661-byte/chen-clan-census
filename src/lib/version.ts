@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v1.11.0';
+export const APP_VERSION = 'v1.12.0';
 
 export interface ChangelogEntry {
   version: string;
@@ -8,6 +8,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.12.0',
+    date: '2027-01-01',
+    title: '體驗帳號完全隔離為模擬假資料，並新增管理員總開關',
+    items: [
+      '體驗帳號（demo）改為全站後端隔離，僅顯示 20 筆虛構模擬宗親資料、模擬統計與示範留言，零真實宗親姓名／地址／電話／QR Code／內部人員外洩。',
+      '「系統與版本」新增「開放／關閉體驗帳號登入」總開關，關閉時立即隱藏登入頁體驗按鈕並撤銷進行中的體驗連線。',
+    ],
+  },
   {
     version: 'v1.11.0',
     date: '2027-01-01',

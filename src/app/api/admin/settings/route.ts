@@ -10,7 +10,7 @@ export const GET = withSuperAdmin(async () => {
   return NextResponse.json({ settings });
 });
 
-// PATCH /api/admin/settings — 更新系統主標／次標／短標題／Logo（僅限系統管理員）
+// PATCH /api/admin/settings — 更新系統主標／次標／短標題／Logo／體驗帳號開關（僅限系統管理員）
 export const PATCH = withSuperAdmin(async (request: NextRequest, session) => {
   try {
     const body = await request.json().catch(() => null);
@@ -23,7 +23,55 @@ export const PATCH = withSuperAdmin(async (request: NextRequest, session) => {
       siteSubtitle?: unknown;
       siteTitleShort?: unknown;
       siteLogo?: unknown;
+      demoEnabled?: unknown;
     };
+
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    const prev = await getSiteSettings();
+
+    // 支援獨立切換「體驗帳號登入開關」
+    if (
+      record.demoEnabled !== undefined &&
+      record.siteTitle === undefined &&
+      record.siteSubtitle === undefined &&
+      record.siteTitleShort === undefined &&
+      record.siteLogo === undefined
+    ) {
+      if (typeof record.demoEnabled !== 'boolean') {
+        return NextResponse.json({ error: '無效的體驗帳號開關值' }, { status: 400 });
+      }
+      const nextDemoEnabled = record.demoEnabled;
+
+      await prisma.systemSetting.upsert({
+        where: { key: SETTING_KEYS.DEMO_ENABLED },
+        create: { key: SETTING_KEYS.DEMO_ENABLED, value: nextDemoEnabled ? 'true' : 'false' },
+        update: { value: nextDemoEnabled ? 'true' : 'false' },
+      });
+
+      if (!nextDemoEnabled) {
+        // 立即撤銷所有進行中的體驗帳號 Session
+        await prisma.session.deleteMany({
+          where: { user: { username: 'demo' } },
+        });
+      }
+
+      await logAudit({
+        action: 'SYSTEM_SETTINGS_UPDATED',
+        userId: session.user.id,
+        details: {
+          demoEnabled: nextDemoEnabled,
+          previousDemoEnabled: prev.demoEnabled,
+        },
+        ip,
+      });
+
+      return NextResponse.json({
+        settings: {
+          ...prev,
+          demoEnabled: nextDemoEnabled,
+        },
+      });
+    }
 
     const rawTitle = String(record.siteTitle || '').trim();
     const rawSubtitle = String(record.siteSubtitle ?? '').trim();
@@ -42,7 +90,6 @@ export const PATCH = withSuperAdmin(async (request: NextRequest, session) => {
       return NextResponse.json({ error: '手機短標題最多 20 個字元' }, { status: 400 });
     }
 
-    const prev = await getSiteSettings();
     let nextLogo: string | null = prev.siteLogo;
     let logoUpdated = false;
 
@@ -63,6 +110,9 @@ export const PATCH = withSuperAdmin(async (request: NextRequest, session) => {
         return NextResponse.json({ error: '無效的 Logo 資料' }, { status: 400 });
       }
     }
+
+    const hasDemoUpdate = typeof record.demoEnabled === 'boolean';
+    const nextDemoEnabled = hasDemoUpdate ? (record.demoEnabled as boolean) : prev.demoEnabled;
 
     await prisma.$transaction([
       prisma.systemSetting.upsert({
@@ -89,9 +139,23 @@ export const PATCH = withSuperAdmin(async (request: NextRequest, session) => {
             }),
           ]
         : []),
+      ...(hasDemoUpdate
+        ? [
+            prisma.systemSetting.upsert({
+              where: { key: SETTING_KEYS.DEMO_ENABLED },
+              create: { key: SETTING_KEYS.DEMO_ENABLED, value: nextDemoEnabled ? 'true' : 'false' },
+              update: { value: nextDemoEnabled ? 'true' : 'false' },
+            }),
+          ]
+        : []),
     ]);
 
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    if (hasDemoUpdate && !nextDemoEnabled) {
+      await prisma.session.deleteMany({
+        where: { user: { username: 'demo' } },
+      });
+    }
+
     await logAudit({
       action: 'SYSTEM_SETTINGS_UPDATED',
       userId: session.user.id,
@@ -103,6 +167,7 @@ export const PATCH = withSuperAdmin(async (request: NextRequest, session) => {
         previousShort: prev.siteTitleShort,
         siteTitleShort: resolvedShort,
         ...(logoUpdated ? { logoUpdated: true, hasLogo: Boolean(nextLogo) } : {}),
+        ...(hasDemoUpdate ? { demoEnabled: nextDemoEnabled } : {}),
       },
       ip,
     });
@@ -113,6 +178,7 @@ export const PATCH = withSuperAdmin(async (request: NextRequest, session) => {
         siteSubtitle: rawSubtitle,
         siteTitleShort: resolvedShort,
         siteLogo: nextLogo,
+        demoEnabled: nextDemoEnabled,
       },
     });
   } catch (error) {

@@ -4,6 +4,7 @@ import { createSession, setSessionCookie } from '@/lib/auth/session';
 import { hasPermission } from '@/lib/auth/permissions';
 import { checkRateLimit } from '@/lib/auth/rate-limit';
 import { logAudit } from '@/lib/audit';
+import { getSiteSettings } from '@/lib/settings';
 
 // POST /api/auth/demo — 一鍵登入唯讀「體驗訪客」帳號（嚴格驗證非管理／不可編修）
 export async function POST(request: NextRequest) {
@@ -23,6 +24,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: `嘗試過於頻繁，請 ${rateLimitResult.retryAfterSeconds} 秒後再試` },
         { status: 429 }
+      );
+    }
+
+    const settings = await getSiteSettings();
+    if (!settings.demoEnabled) {
+      return NextResponse.json(
+        { error: '系統管理員目前已關閉體驗帳號登入' },
+        { status: 403 }
       );
     }
 

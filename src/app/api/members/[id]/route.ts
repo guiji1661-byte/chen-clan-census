@@ -2,12 +2,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
 import { withAuth, canEditMember, hasDeleteAccess } from '@/lib/auth/middleware';
 import { logAudit } from '@/lib/audit';
+import { getDemoMemberById, isDemoUser } from '@/lib/demo-data';
 
 // GET /api/members/[id] — 取得單筆宗親（所有登入角色皆可檢視）
 export const GET = withAuth(async (request: NextRequest, session) => {
   try {
     const url = new URL(request.url);
     const id = url.pathname.split('/').pop()!;
+
+    if (isDemoUser(session.user)) {
+      const demoMember = getDemoMemberById(id);
+      if (!demoMember) {
+        return NextResponse.json({ error: '找不到此模擬宗親' }, { status: 404 });
+      }
+      return NextResponse.json({ member: demoMember, canEdit: false });
+    }
 
     const member = await prisma.member.findUnique({
       where: { id },
@@ -35,6 +44,9 @@ export const GET = withAuth(async (request: NextRequest, session) => {
 // PATCH /api/members/[id] — 更新宗親資料（僅限可編修的縣市）
 export const PATCH = withAuth(async (request: NextRequest, session) => {
   try {
+    if (isDemoUser(session.user)) {
+      return NextResponse.json({ error: '體驗帳號僅供瀏覽模擬資料，無法修改宗親' }, { status: 403 });
+    }
     const url = new URL(request.url);
     const id = url.pathname.split('/').pop()!;
 
@@ -114,6 +126,9 @@ export const PATCH = withAuth(async (request: NextRequest, session) => {
 // DELETE /api/members/[id] — 刪除宗親
 export const DELETE = withAuth(async (request: NextRequest, session) => {
   try {
+    if (isDemoUser(session.user)) {
+      return NextResponse.json({ error: '體驗帳號僅供瀏覽模擬資料，無法刪除宗親' }, { status: 403 });
+    }
     if (!hasDeleteAccess(session.user.role, session.user.permissions)) {
       return NextResponse.json({ error: '您目前沒有刪除宗親的權限' }, { status: 403 });
     }

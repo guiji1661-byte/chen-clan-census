@@ -9,6 +9,7 @@ export const SETTING_KEYS = {
   SITE_SUBTITLE: 'site_subtitle',
   SITE_TITLE_SHORT: 'site_title_short',
   SITE_LOGO: 'site_logo',
+  DEMO_ENABLED: 'demo_enabled',
 } as const;
 
 export interface SiteSettings {
@@ -16,6 +17,7 @@ export interface SiteSettings {
   siteSubtitle: string;
   siteTitleShort: string;
   siteLogo: string | null;
+  demoEnabled: boolean;
 }
 
 export function isValidLogoDataUrl(val: string): boolean {
@@ -35,6 +37,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
             SETTING_KEYS.SITE_SUBTITLE,
             SETTING_KEYS.SITE_TITLE_SHORT,
             SETTING_KEYS.SITE_LOGO,
+            SETTING_KEYS.DEMO_ENABLED,
           ],
         },
       },
@@ -50,8 +53,10 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       map.get(SETTING_KEYS.SITE_TITLE_SHORT)?.trim() || DEFAULT_SITE_TITLE_SHORT;
     const rawLogo = map.get(SETTING_KEYS.SITE_LOGO)?.trim() || '';
     const siteLogo = rawLogo && isValidLogoDataUrl(rawLogo) ? rawLogo : null;
+    const rawDemo = map.get(SETTING_KEYS.DEMO_ENABLED)?.trim().toLowerCase();
+    const demoEnabled = rawDemo !== 'false';
 
-    return { siteTitle, siteSubtitle, siteTitleShort, siteLogo };
+    return { siteTitle, siteSubtitle, siteTitleShort, siteLogo, demoEnabled };
   } catch (error) {
     console.error('Failed to load site settings:', error);
     return {
@@ -59,6 +64,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       siteSubtitle: DEFAULT_SITE_SUBTITLE,
       siteTitleShort: DEFAULT_SITE_TITLE_SHORT,
       siteLogo: null,
+      demoEnabled: true,
     };
   }
 }

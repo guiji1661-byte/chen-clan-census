@@ -38,7 +38,7 @@ export default async function LoginPage() {
             <p className={styles.subtitle}>{settings.siteSubtitle}</p>
           )}
         </div>
-        <LoginForm />
+        <LoginForm demoEnabled={settings.demoEnabled} />
         <p
           style={{
             textAlign: 'center',

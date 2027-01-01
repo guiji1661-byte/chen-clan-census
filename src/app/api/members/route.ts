@@ -9,6 +9,7 @@ import {
 } from '@/lib/auth/middleware';
 import { hasPermission } from '@/lib/auth/permissions';
 import { logAudit } from '@/lib/audit';
+import { isDemoUser, queryDemoMembers } from '@/lib/demo-data';
 
 const LEADER_KEYWORDS = [
   '董事長', '常務董事', '董事', '監事', '理事長', '管理長', '總幹事',
@@ -51,6 +52,12 @@ export const GET = withAuth(async (request: NextRequest, session) => {
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
     const limit = Math.min(2000, Math.max(1, parseInt(searchParams.get('limit') || '20', 10)));
     const skip = (page - 1) * limit;
+
+    if (isDemoUser(session.user)) {
+      return NextResponse.json(
+        queryDemoMembers({ search, city, district, village, status, special, sort, page, limit })
+      );
+    }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const where: Record<string, any> = {};
@@ -170,6 +177,9 @@ export const GET = withAuth(async (request: NextRequest, session) => {
 // POST /api/members — 新增宗親
 export const POST = withAuth(async (request: NextRequest, session) => {
   try {
+    if (isDemoUser(session.user)) {
+      return NextResponse.json({ error: '體驗帳號僅供瀏覽模擬資料，無法新增宗親' }, { status: 403 });
+    }
     if (!hasPermission(session.user, 'createMembers')) {
       return NextResponse.json({ error: '您目前沒有新增宗親的權限' }, { status: 403 });
     }

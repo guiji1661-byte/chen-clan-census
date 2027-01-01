@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, RefreshCw, History, Settings2, Upload, Trash2, Landmark } from 'lucide-react';
+import { Save, RefreshCw, History, Settings2, Upload, Trash2, Landmark, ShieldCheck } from 'lucide-react';
 import { APP_VERSION, CHANGELOG } from '@/lib/version';
 import styles from './admin-system-panel.module.css';
 
@@ -52,7 +52,8 @@ function compressImageToDataUrl(file: File): Promise<string> {
 }
 
 const ACTION_LABELS: Record<string, string> = {
-  SYSTEM_SETTINGS_UPDATED: '更新系統標題設定',
+  SYSTEM_SETTINGS_UPDATED: '更新系統設定',
+  DEMO_LOGIN: '體驗帳號登入',
   USER_CREATED: '新增帳號',
   USER_UPDATED: '編修帳號／權限',
   USER_DELETED: '刪除帳號',
@@ -94,6 +95,9 @@ function summarizeDetails(details: Record<string, unknown> | null): string {
   if (typeof details.siteTitle === 'string') parts.push(`主標：${details.siteTitle}`);
   if (typeof details.siteSubtitle === 'string') parts.push(`次標：${details.siteSubtitle || '（留空）'}`);
   if (details.logoUpdated === true) parts.push(details.hasLogo ? '已更新 Logo' : '已移除 Logo');
+  if (typeof details.demoEnabled === 'boolean') {
+    parts.push(details.demoEnabled ? '開放體驗帳號登入' : '關閉體驗帳號登入');
+  }
   if (typeof details.city === 'string') parts.push(`縣市：${details.city}`);
   return parts.join(' · ');
 }
@@ -109,6 +113,8 @@ export function AdminSystemPanel({
   const [siteSubtitle, setSiteSubtitle] = useState('祭祖名單普查管理');
   const [siteTitleShort, setSiteTitleShort] = useState('普查系統');
   const [siteLogo, setSiteLogo] = useState<string | null>(null);
+  const [demoEnabled, setDemoEnabled] = useState(true);
+  const [togglingDemo, setTogglingDemo] = useState(false);
   const [loadingSettings, setLoadingSettings] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -125,6 +131,7 @@ export function AdminSystemPanel({
         setSiteSubtitle(data.settings?.siteSubtitle ?? '祭祖名單普查管理');
         setSiteTitleShort(data.settings?.siteTitleShort || '普查系統');
         setSiteLogo(data.settings?.siteLogo || null);
+        setDemoEnabled(data.settings?.demoEnabled !== false);
       }
     } catch (err) {
       console.error('Failed to load settings:', err);
@@ -207,6 +214,9 @@ export function AdminSystemPanel({
       setSiteSubtitle(data.settings.siteSubtitle);
       setSiteTitleShort(data.settings.siteTitleShort);
       setSiteLogo(data.settings.siteLogo || null);
+      if (typeof data.settings.demoEnabled === 'boolean') {
+        setDemoEnabled(data.settings.demoEnabled);
+      }
       onNotice({ type: 'success', text: '系統標題與 Logo 已更新並立即生效' });
       router.refresh();
       loadAudit();
@@ -217,6 +227,37 @@ export function AdminSystemPanel({
       });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleToggleDemo = async () => {
+    const nextValue = !demoEnabled;
+    setTogglingDemo(true);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ demoEnabled: nextValue }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '切換失敗');
+
+      setDemoEnabled(Boolean(data.settings?.demoEnabled));
+      onNotice({
+        type: 'success',
+        text: nextValue
+          ? '已開放體驗帳號登入（僅顯示模擬假資料）'
+          : '已關閉體驗帳號登入，並已撤銷進行中的體驗連線',
+      });
+      router.refresh();
+      loadAudit();
+    } catch (err) {
+      onNotice({
+        type: 'error',
+        text: err instanceof Error ? err.message : '切換失敗',
+      });
+    } finally {
+      setTogglingDemo(false);
     }
   };
 
@@ -343,7 +384,51 @@ export function AdminSystemPanel({
         )}
       </section>
 
-      {/* 2. 版本更新紀錄（僅限系統管理員） */}
+      {/* 2. 體驗帳號安全開關 */}
+      <section className={styles.panel}>
+        <div className={styles.panelHeader}>
+          <h2 className={styles.panelTitle}>
+            <ShieldCheck size={18} aria-hidden="true" />
+            體驗帳號登入控制（沙盒保護）
+          </h2>
+          <span
+            className={demoEnabled ? styles.demoStatusOn : styles.demoStatusOff}
+          >
+            {demoEnabled ? '目前：已開放' : '目前：已關閉'}
+          </span>
+        </div>
+
+        <p className={styles.mutedText}>
+          體驗帳號（<code>demo</code>）已在後端完全隔離，<strong>只會顯示 20 筆虛構模擬宗親資料、模擬圖表與示範留言</strong>，不會讀取或外洩任何真實宗親姓名、地址、電話、QR Code 或內部人員名單。平時可關閉，展示或教育訓練時再開啟。
+        </p>
+
+        <div className={styles.demoToggleRow}>
+          <div className={styles.demoToggleDesc}>
+            <strong>登入頁「以體驗帳號瀏覽」按鈕</strong>
+            <span>
+              {demoEnabled
+                ? '訪客目前可點擊體驗按鈕瀏覽模擬資料（關閉後會立即隱藏按鈕並強制登出進行中的體驗連線）。'
+                : '體驗入口目前已隱藏且停用，所有 API 亦拒絕體驗登入請求。'}
+            </span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={demoEnabled}
+            className={demoEnabled ? styles.demoBtnClose : styles.demoBtnOpen}
+            onClick={handleToggleDemo}
+            disabled={loadingSettings || togglingDemo}
+          >
+            {togglingDemo
+              ? '套用中...'
+              : demoEnabled
+                ? '關閉體驗帳號'
+                : '開放體驗帳號'}
+          </button>
+        </div>
+      </section>
+
+      {/* 3. 版本更新紀錄（僅限系統管理員） */}
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <h2 className={styles.panelTitle}>
@@ -373,7 +458,7 @@ export function AdminSystemPanel({
         </div>
       </section>
 
-      {/* 3. 近期系統操作紀錄（AuditEvent） */}
+      {/* 4. 近期系統操作紀錄（AuditEvent） */}
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <h2 className={styles.panelTitle}>近期系統操作紀錄（最近 80 筆）</h2>

@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db/client';
 import { withAuth } from '@/lib/auth/middleware';
 import { hasPermission } from '@/lib/auth/permissions';
 import { logAudit } from '@/lib/audit';
+import { isDemoUser } from '@/lib/demo-data';
 
 const STATUS_LABELS: Record<string, string> = {
   PENDING: '待普查',
@@ -33,7 +34,7 @@ export const GET = withAuth(async (request: NextRequest, session) => {
     const { searchParams } = new URL(request.url);
     const isTemplate = searchParams.get('template') === '1';
 
-    if (!isTemplate && !hasPermission(session.user, 'exportExcel')) {
+    if (!isTemplate && (isDemoUser(session.user) || !hasPermission(session.user, 'exportExcel'))) {
       return NextResponse.json({ error: '您目前沒有匯出 Excel 的權限' }, { status: 403 });
     }
 

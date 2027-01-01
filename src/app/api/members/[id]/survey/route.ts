@@ -2,10 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
 import { withAuth, canEditMember } from '@/lib/auth/middleware';
 import { logAudit } from '@/lib/audit';
+import { isDemoUser } from '@/lib/demo-data';
 
 // POST /api/members/[id]/survey — 更新普查狀態（僅限可編修的縣市）
 export const POST = withAuth(async (request: NextRequest, session) => {
   try {
+    if (isDemoUser(session.user)) {
+      return NextResponse.json({ error: '體驗帳號僅供瀏覽模擬資料，無法更新普查狀態' }, { status: 403 });
+    }
     const url = new URL(request.url);
     // URL: /api/members/[id]/survey → extract [id]
     const segments = url.pathname.split('/');
