@@ -20,6 +20,10 @@ const RELATION_SUGGESTIONS = [
   '長子', '次子', '三子', '長女', '次女', '女兒', '配偶', '媳婦', '孫子', '孫女', '兄弟', '姊妹', '晚輩代表',
 ];
 
+const ADDRESS_LABEL_SUGGESTIONS = [
+  '通訊地址', '現居地址', '老家舊址', '二代地址', '戶籍地址', '公司地址',
+];
+
 interface MemberData {
   id: string;
   serialNumber: number | null;
@@ -30,6 +34,8 @@ interface MemberData {
   village: string | null;
   address: string;
   fullAddress: string;
+  altAddressLabel: string | null;
+  altAddress: string | null;
   phone: string | null;
   contactName: string | null;
   contactRelation: string | null;
@@ -56,6 +62,8 @@ export default function MemberDetailPage() {
   const [district, setDistrict] = useState('');
   const [village, setVillage] = useState('');
   const [address, setAddress] = useState('');
+  const [altAddressLabel, setAltAddressLabel] = useState('');
+  const [altAddress, setAltAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [contactName, setContactName] = useState('');
   const [contactRelation, setContactRelation] = useState('');
@@ -94,6 +102,8 @@ export default function MemberDetailPage() {
         setDistrict(m.district || '');
         setVillage(m.village || '');
         setAddress(m.address);
+        setAltAddressLabel(m.altAddressLabel || '');
+        setAltAddress(m.altAddress || '');
         setPhone(m.phone || '');
         setContactName(m.contactName || '');
         setContactRelation(m.contactRelation || '');
@@ -123,6 +133,8 @@ export default function MemberDetailPage() {
           district: district.trim() || null,
           village: village.trim() || null,
           address,
+          altAddressLabel: altAddressLabel.trim() || null,
+          altAddress: altAddress.trim() || null,
           phone: phone || null,
           contactName: contactName.trim() || null,
           contactRelation: contactRelation.trim() || null,
@@ -166,6 +178,8 @@ export default function MemberDetailPage() {
       setDistrict(latestMember.district || '');
       setVillage(latestMember.village || '');
       setAddress(latestMember.address);
+      setAltAddressLabel(latestMember.altAddressLabel || '');
+      setAltAddress(latestMember.altAddress || '');
       setPhone(latestMember.phone || '');
       setContactName(latestMember.contactName || '');
       setContactRelation(latestMember.contactRelation || '');
@@ -323,6 +337,34 @@ export default function MemberDetailPage() {
               disabled={!canEdit}
             />
           </div>
+          <div className={styles.field}>
+            <label className={styles.fieldLabel}>備用地址類型（選填）</label>
+            <input
+              type="text"
+              list="address-label-suggestions"
+              className={styles.fieldInput}
+              value={altAddressLabel}
+              onChange={(e) => setAltAddressLabel(e.target.value)}
+              placeholder="例如 通訊地址、現居地址、老家舊址"
+              disabled={!canEdit}
+            />
+            <datalist id="address-label-suggestions">
+              {ADDRESS_LABEL_SUGGESTIONS.map((label) => (
+                <option key={label} value={label} />
+              ))}
+            </datalist>
+          </div>
+          <div className={styles.field}>
+            <label className={styles.fieldLabel}>備用／第二地址（選填）</label>
+            <input
+              type="text"
+              className={styles.fieldInput}
+              value={altAddress}
+              onChange={(e) => setAltAddress(e.target.value)}
+              placeholder="若原地址欄有雙地址，可將第二組移至此"
+              disabled={!canEdit}
+            />
+          </div>
         </div>
       </div>
 
@@ -400,9 +442,21 @@ export default function MemberDetailPage() {
               rel="noopener noreferrer"
               className={styles.actionLink}
             >
-              <MapPin size={18} aria-hidden="true" /> 在 Google Maps 開啟地址
+              <MapPin size={18} aria-hidden="true" /> 在 Google Maps 開啟主地址
             </a>
           </div>
+          {altAddress && (
+            <div className={styles.field}>
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(altAddress)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.actionLink}
+              >
+                <MapPin size={18} aria-hidden="true" /> 在 Google Maps 開啟{altAddressLabel || '備用地址'}
+              </a>
+            </div>
+          )}
         </div>
       </div>
 

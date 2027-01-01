@@ -101,6 +101,8 @@ model Member {
   village         String?
   address         String
   fullAddress     String       @map("full_address")
+  altAddressLabel String?      @map("alt_address_label")
+  altAddress      String?      @map("alt_address")
   phone           String?
   contactName     String?      @map("contact_name")
   contactRelation String?      @map("contact_relation")

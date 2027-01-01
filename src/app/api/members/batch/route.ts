@@ -70,7 +70,7 @@ export const POST = withEditor(async (request: NextRequest, session) => {
       // 建立要更新的資料（過濾掉不合法的欄位）
       const allowedFields = [
         'name', 'postalCode', 'city', 'district', 'village',
-        'address', 'phone', 'contactName', 'contactRelation', 'contactPhone',
+        'address', 'altAddressLabel', 'altAddress', 'phone', 'contactName', 'contactRelation', 'contactPhone',
         'note', 'serialNumber',
         'surveyStatus', 'surveyNote',
       ];

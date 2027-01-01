@@ -51,6 +51,8 @@ interface ParsedRow {
   village: string | null;
   address: string;
   fullAddress: string;
+  altAddressLabel: string | null;
+  altAddress: string | null;
   phone: string | null;
   contactName: string | null;
   contactRelation: string | null;
@@ -128,6 +130,8 @@ export const POST = withAuth(async (request: NextRequest, session) => {
         else if (val === '縣市') colMap.city = c;
         else if (val === '區/鎮/鄉/市' || val === '行政區' || val === '區域') colMap.district = c;
         else if (val === '里/村' || val === '里村' || val === '里') colMap.village = c;
+        else if (val.includes('備用地址類型') || val.includes('第二地址類型')) colMap.altAddressLabel = c;
+        else if (val.includes('備用地址') || val.includes('第二地址') || val.includes('通訊地址')) colMap.altAddress = c;
         else if (val.includes('完整地址') || val === '地址') colMap.fullAddress = c;
         else if (val.includes('聯絡人電話') || val.includes('二代電話')) colMap.contactPhone = c;
         else if (val.includes('電話')) colMap.phone = c;
@@ -171,6 +175,8 @@ export const POST = withAuth(async (request: NextRequest, session) => {
         const district = getCol('district');
         const village = getCol('village');
         const rawAddr = getCol('fullAddress');
+        const altAddressLabel = getCol('altAddressLabel');
+        const altAddress = getCol('altAddress');
         const postalCode = getCol('postalCode');
         const phone = getCol('phone');
         const contactName = getCol('contactName');
@@ -212,6 +218,8 @@ export const POST = withAuth(async (request: NextRequest, session) => {
           village,
           address,
           fullAddress,
+          altAddressLabel,
+          altAddress,
           phone,
           contactName,
           contactRelation,
@@ -301,6 +309,8 @@ export const POST = withAuth(async (request: NextRequest, session) => {
           village: r.village,
           address: r.address,
           fullAddress: r.fullAddress,
+          altAddressLabel: r.altAddressLabel,
+          altAddress: r.altAddress,
           phone: r.phone,
           contactName: r.contactName,
           contactRelation: r.contactRelation,

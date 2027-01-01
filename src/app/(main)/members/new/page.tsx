@@ -25,6 +25,8 @@ export default function NewMemberPage() {
   const [district, setDistrict] = useState('');
   const [village, setVillage] = useState('');
   const [address, setAddress] = useState('');
+  const [altAddressLabel, setAltAddressLabel] = useState('');
+  const [altAddress, setAltAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [contactName, setContactName] = useState('');
   const [contactRelation, setContactRelation] = useState('');
@@ -74,6 +76,8 @@ export default function NewMemberPage() {
           district: district.trim() || null,
           village: village.trim() || null,
           address: address.trim(),
+          altAddressLabel: altAddressLabel.trim() || null,
+          altAddress: altAddress.trim() || null,
           phone: phone.trim() || null,
           contactName: contactName.trim() || null,
           contactRelation: contactRelation.trim() || null,
@@ -189,6 +193,34 @@ export default function NewMemberPage() {
               onChange={(e) => setAddress(e.target.value)}
               placeholder="詳細地址"
               required
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label className={styles.fieldLabel}>備用地址類型</label>
+            <input
+              type="text"
+              list="new-address-label-suggestions"
+              className={styles.fieldInput}
+              value={altAddressLabel}
+              onChange={(e) => setAltAddressLabel(e.target.value)}
+              placeholder="選填，例如 通訊地址、老家舊址"
+            />
+            <datalist id="new-address-label-suggestions">
+              {['通訊地址', '現居地址', '老家舊址', '二代地址', '戶籍地址', '公司地址'].map((label) => (
+                <option key={label} value={label} />
+              ))}
+            </datalist>
+          </div>
+
+          <div className={styles.field}>
+            <label className={styles.fieldLabel}>備用／第二地址</label>
+            <input
+              type="text"
+              className={styles.fieldInput}
+              value={altAddress}
+              onChange={(e) => setAltAddress(e.target.value)}
+              placeholder="選填，若有第二組地址可填寫"
             />
           </div>
 

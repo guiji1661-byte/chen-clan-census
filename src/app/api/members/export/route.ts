@@ -46,6 +46,8 @@ export const GET = withAuth(async (request: NextRequest, session) => {
         { header: '區/鎮/鄉/市', key: 'district', width: 14 },
         { header: '里/村', key: 'village', width: 14 },
         { header: '完整地址', key: 'fullAddress', width: 38 },
+        { header: '備用地址類型', key: 'altAddressLabel', width: 14 },
+        { header: '備用地址', key: 'altAddress', width: 38 },
         { header: '電話', key: 'phone', width: 16 },
         { header: '聯絡人姓名', key: 'contactName', width: 16 },
         { header: '與原登記人關係', key: 'contactRelation', width: 16 },
@@ -61,6 +63,8 @@ export const GET = withAuth(async (request: NextRequest, session) => {
         district: '學甲區',
         village: '中洲里',
         fullAddress: '學甲區中洲里範例路1號',
+        altAddressLabel: '通訊地址',
+        altAddress: '高雄市三民區範例街2號',
         phone: '0912-345-678',
         contactName: '陳俊銘',
         contactRelation: '長子',
@@ -97,6 +101,7 @@ export const GET = withAuth(async (request: NextRequest, session) => {
         { district: { contains: search, mode: 'insensitive' } },
         { village: { contains: search, mode: 'insensitive' } },
         { address: { contains: search, mode: 'insensitive' } },
+        { altAddress: { contains: search, mode: 'insensitive' } },
         { phone: { contains: search, mode: 'insensitive' } },
         { note: { contains: search, mode: 'insensitive' } },
       ];
@@ -171,6 +176,8 @@ export const GET = withAuth(async (request: NextRequest, session) => {
       { header: '區/鎮/鄉/市', key: 'district', width: 14 },
       { header: '里/村', key: 'village', width: 14 },
       { header: '完整地址', key: 'fullAddress', width: 38 },
+      { header: '備用地址類型', key: 'altAddressLabel', width: 14 },
+      { header: '備用地址', key: 'altAddress', width: 38 },
       { header: '電話', key: 'phone', width: 16 },
       { header: '聯絡人姓名', key: 'contactName', width: 16 },
       { header: '與原登記人關係', key: 'contactRelation', width: 16 },
@@ -194,6 +201,8 @@ export const GET = withAuth(async (request: NextRequest, session) => {
         district: m.district || '',
         village: m.village || '',
         fullAddress: m.fullAddress || m.address,
+        altAddressLabel: m.altAddressLabel || '',
+        altAddress: m.altAddress || '',
         phone: m.phone || '',
         contactName: m.contactName || '',
         contactRelation: m.contactRelation || '',
@@ -218,7 +227,7 @@ export const GET = withAuth(async (request: NextRequest, session) => {
     listSheet.views = [{ state: 'frozen', ySplit: 1 }];
     listSheet.autoFilter = {
       from: 'A1',
-      to: `Q${Math.max(1, members.length + 1)}`,
+      to: `S${Math.max(1, members.length + 1)}`,
     };
 
     const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';

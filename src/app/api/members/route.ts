@@ -28,6 +28,7 @@ export const GET = withAuth(async (request: NextRequest, session) => {
         { district: { contains: search, mode: 'insensitive' } },
         { village: { contains: search, mode: 'insensitive' } },
         { address: { contains: search, mode: 'insensitive' } },
+        { altAddress: { contains: search, mode: 'insensitive' } },
         { phone: { contains: search, mode: 'insensitive' } },
         { note: { contains: search, mode: 'insensitive' } },
       ];
@@ -80,6 +81,7 @@ export const POST = withAuth(async (request: NextRequest, session) => {
     const body = await request.json();
     const {
       name, city, district, village, address, postalCode, phone,
+      altAddressLabel, altAddress,
       contactName, contactRelation, contactPhone, note, serialNumber, surveyStatus,
     } = body;
 
@@ -121,6 +123,8 @@ export const POST = withAuth(async (request: NextRequest, session) => {
         village: village?.trim() || null,
         address: address.trim(),
         fullAddress,
+        altAddressLabel: altAddressLabel?.trim() || null,
+        altAddress: altAddress?.trim() || null,
         postalCode: postalCode?.trim() || null,
         phone: phone?.trim() || null,
         contactName: contactName?.trim() || null,

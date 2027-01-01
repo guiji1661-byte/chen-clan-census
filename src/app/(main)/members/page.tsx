@@ -40,6 +40,8 @@ interface Member {
   district: string | null;
   village: string | null;
   address: string;
+  altAddressLabel: string | null;
+  altAddress: string | null;
   phone: string | null;
   contactName: string | null;
   contactRelation: string | null;
@@ -340,7 +342,14 @@ function MembersPageContent() {
                     <td className={styles.nowrapCell}>{m.city}</td>
                     <td className={styles.nowrapCell}>{m.district || '—'}</td>
                     <td className={styles.nowrapCell}>{m.village || '—'}</td>
-                    <td>{m.address}</td>
+                    <td>
+                      {m.address}
+                      {m.altAddress && (
+                        <div className={styles.contactHint}>
+                          {m.altAddressLabel || '備用地址'}：{m.altAddress}
+                        </div>
+                      )}
+                    </td>
                     <td className={styles.nowrapCell}>
                       <span className={statusClass(m.surveyStatus)}>
                         {STATUS_LABELS[m.surveyStatus] || m.surveyStatus}
@@ -378,6 +387,9 @@ function MembersPageContent() {
                   </span>
                   <span className={styles.cardAddress}>
                     {m.postalCode ? `${m.postalCode} ` : ''}{m.city}{m.district || ''}{m.village || ''} {m.address}
+                    {m.altAddress && (
+                      <> · {m.altAddressLabel || '備用地址'}：{m.altAddress}</>
+                    )}
                     {m.contactName && (
                       <> · 聯絡人：{m.contactName}{m.contactRelation ? `（${m.contactRelation}）` : ''}</>
                     )}

@@ -50,6 +50,7 @@ export const PATCH = withAuth(async (request: NextRequest, session) => {
     const body = await request.json();
     const {
       name, city, district, village, address,
+      altAddressLabel, altAddress,
       postalCode, phone, contactName, contactRelation, contactPhone,
       note, serialNumber,
     } = body;
@@ -78,6 +79,8 @@ export const PATCH = withAuth(async (request: NextRequest, session) => {
         ...(district !== undefined && { district: updatedDistrict }),
         ...(village !== undefined && { village: village?.trim() || null }),
         ...(address !== undefined && { address: address.trim() }),
+        ...(altAddressLabel !== undefined && { altAddressLabel: altAddressLabel?.trim() || null }),
+        ...(altAddress !== undefined && { altAddress: altAddress?.trim() || null }),
         ...(postalCode !== undefined && { postalCode: postalCode?.trim() || null }),
         ...(phone !== undefined && { phone: phone?.trim() || null }),
         ...(contactName !== undefined && { contactName: contactName?.trim() || null }),
