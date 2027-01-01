@@ -52,17 +52,19 @@
 }
 
 .title {
-  font-size: 1.75rem;
+  font-size: 1.55rem;
   font-weight: 700;
   color: var(--color-primary);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
+  line-height: 1.35;
   margin-bottom: var(--spacing-xs);
 }
 
 .subtitle {
-  font-size: 0.95rem;
+  font-size: 1.12rem;
+  font-weight: 600;
   color: var(--color-text-secondary);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
 }
 
 .form {

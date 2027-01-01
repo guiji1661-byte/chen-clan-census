@@ -46,8 +46,8 @@
 }
 
 .brandLogo {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
   border-radius: var(--radius-sm);
   flex-shrink: 0;
@@ -58,6 +58,7 @@
   flex-direction: column;
   justify-content: center;
   min-width: 0;
+  gap: 2px;
 }
 
 .brandLink:hover {
@@ -69,12 +70,14 @@
   font-weight: 700;
   color: var(--color-primary);
   white-space: nowrap;
+  letter-spacing: 0.02em;
 }
 
 .subtitle {
-  font-size: clamp(11px, calc(var(--font-size-base) * 0.65), 14px);
+  font-size: calc(var(--font-size-base) * 0.84);
   color: var(--color-text-secondary);
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
