@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import QRCode from 'qrcode';
-import { ArrowLeft, Printer, Tag, Map as MapIcon } from 'lucide-react';
+import { ArrowLeft, Printer, Tag, Map as MapIcon, RotateCcw, Info } from 'lucide-react';
 import styles from './page.module.css';
 
 interface PrintMember {
@@ -32,6 +32,75 @@ interface CityInfo {
   count: number;
 }
 
+interface LabelPreset {
+  id: string;
+  label: string;
+  cols: number;
+  rows: number;
+  widthMm: number;
+  heightMm: number;
+  baseTopMm: number;
+  baseLeftMm: number;
+  padYmm: number;
+  padXmm: number;
+  compact: boolean;
+}
+
+const LABEL_PRESETS: LabelPreset[] = [
+  {
+    id: 'WL-9226',
+    label: '文隆 WL-9226（26 格 · 105×22.8mm）預設',
+    cols: 2,
+    rows: 13,
+    widthMm: 105,
+    heightMm: 22.8,
+    baseTopMm: 0.3,
+    baseLeftMm: 0,
+    padYmm: 1.5,
+    padXmm: 4.5,
+    compact: true,
+  },
+  {
+    id: 'WL-9220',
+    label: '文隆 WL-9220（20 格 · 105×29.7mm）',
+    cols: 2,
+    rows: 10,
+    widthMm: 105,
+    heightMm: 29.7,
+    baseTopMm: 0,
+    baseLeftMm: 0,
+    padYmm: 2.2,
+    padXmm: 4.5,
+    compact: false,
+  },
+  {
+    id: 'WL-9218',
+    label: '文隆 WL-9218（18 格 · 105×33mm）',
+    cols: 2,
+    rows: 9,
+    widthMm: 105,
+    heightMm: 33,
+    baseTopMm: 0,
+    baseLeftMm: 0,
+    padYmm: 2.8,
+    padXmm: 4.5,
+    compact: false,
+  },
+  {
+    id: 'WL-9212C',
+    label: '文隆 WL-9212C（12 格 · 105×48mm）',
+    cols: 2,
+    rows: 6,
+    widthMm: 105,
+    heightMm: 48,
+    baseTopMm: 4.5,
+    baseLeftMm: 0,
+    padYmm: 4,
+    padXmm: 5.5,
+    compact: false,
+  },
+];
+
 const STATUS_LABELS: Record<string, string> = {
   PENDING: '待普查',
   CONFIRMED: '已確認',
@@ -43,23 +112,86 @@ const STATUS_LABELS: Record<string, string> = {
   NEW: '新增',
 };
 
+function getOffsetStorageKey(presetId: string) {
+  return `clan_print_offset_${presetId}`;
+}
+
+function buildStreetText(m: PrintMember): string {
+  const parts: string[] = [];
+  const prefix = `${m.city}${m.district || ''}${m.village || ''}`;
+  // 避免地址欄位已包含區/里時重複顯示
+  if (m.address.startsWith(m.city)) {
+    return m.address;
+  }
+  if (m.district && m.address.startsWith(m.district)) {
+    return `${m.city}${m.address}`;
+  }
+  parts.push(prefix, m.address);
+  return parts.join('');
+}
+
 function PrintPageContent() {
   const searchParams = useSearchParams();
   const [mode, setMode] = useState<'labels' | 'route'>('labels');
+  const [presetId, setPresetId] = useState('WL-9226');
   const [city, setCity] = useState(searchParams.get('city') || '');
   const [district, setDistrict] = useState(searchParams.get('district') || '');
   const [status, setStatus] = useState(searchParams.get('status') || 'VALID_MAILING');
   const [sort, setSort] = useState<'postal' | 'route'>('postal');
   const [excludeDuplicates, setExcludeDuplicates] = useState(true);
   const [preferContact, setPreferContact] = useState(true);
-  const [includeQr, setIncludeQr] = useState(true);
-  const [labelCols, setLabelCols] = useState<'2' | '3'>('2');
+  const [showSerial, setShowSerial] = useState(true);
+  const [includeQr, setIncludeQr] = useState(false); // 預設不印 QR Code（另附通知文件）
+  const [alignmentMode, setAlignmentMode] = useState(false);
+  const [startSlot, setStartSlot] = useState(1);
+  const [offsetTopMm, setOffsetTopMm] = useState(0);
+  const [offsetLeftMm, setOffsetLeftMm] = useState(0);
 
   const [cities, setCities] = useState<CityInfo[]>([]);
   const [members, setMembers] = useState<PrintMember[]>([]);
   const [qrMap, setQrMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [generatingQr, setGeneratingQr] = useState(false);
+
+  const preset = useMemo(
+    () => LABEL_PRESETS.find((p) => p.id === presetId) || LABEL_PRESETS[0],
+    [presetId]
+  );
+  const perPage = preset.cols * preset.rows;
+
+  // 讀取本機儲存的印表機微調偏移值
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(getOffsetStorageKey(presetId));
+      if (raw) {
+        const parsed = JSON.parse(raw) as { top?: number; left?: number };
+        setOffsetTopMm(typeof parsed.top === 'number' ? parsed.top : 0);
+        setOffsetLeftMm(typeof parsed.left === 'number' ? parsed.left : 0);
+      } else {
+        setOffsetTopMm(0);
+        setOffsetLeftMm(0);
+      }
+    } catch {
+      setOffsetTopMm(0);
+      setOffsetLeftMm(0);
+    }
+    setStartSlot(1);
+  }, [presetId]);
+
+  const updateOffset = (nextTop: number, nextLeft: number) => {
+    const clampedTop = Math.max(-10, Math.min(10, Math.round(nextTop * 2) / 2));
+    const clampedLeft = Math.max(-10, Math.min(10, Math.round(nextLeft * 2) / 2));
+    setOffsetTopMm(clampedTop);
+    setOffsetLeftMm(clampedLeft);
+    try {
+      localStorage.setItem(
+        getOffsetStorageKey(presetId),
+        JSON.stringify({ top: clampedTop, left: clampedLeft })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   useEffect(() => {
     fetch('/api/members/cities')
@@ -109,7 +241,7 @@ function PrintPageContent() {
     });
   }, [members, excludeDuplicates]);
 
-  // Generate QR codes offline only when labels mode + includeQr enabled (cap at 500 for smooth UX)
+  // 只有手動開啟 QR Code 時才離線產生
   useEffect(() => {
     if (mode !== 'labels' || !includeQr || filteredMembers.length === 0) {
       return;
@@ -133,6 +265,7 @@ function PrintPageContent() {
               next[m.reportCode] = await QRCode.toDataURL(`${origin}/report?code=${m.reportCode}`, {
                 width: 112,
                 margin: 1,
+                errorCorrectionLevel: 'M',
               });
             } catch {
               // ignore single QR error
@@ -151,7 +284,29 @@ function PrintPageContent() {
     };
   }, [mode, includeQr, filteredMembers, qrMap]);
 
-  const displayCount = mode === 'labels' && includeQr ? Math.min(filteredMembers.length, 500) : filteredMembers.length;
+  // 依「起始格」與每頁格數精準切頁
+  const labelItems = useMemo(() => {
+    const target = includeQr ? filteredMembers.slice(0, 500) : filteredMembers;
+    const skipCount = Math.max(0, Math.min(perPage - 1, startSlot - 1));
+    return [...Array<PrintMember | null>(skipCount).fill(null), ...target];
+  }, [filteredMembers, includeQr, perPage, startSlot]);
+
+  const labelPages = useMemo(() => {
+    const pages: (PrintMember | null)[][] = [];
+    for (let i = 0; i < labelItems.length; i += perPage) {
+      const slice = labelItems.slice(i, i + perPage);
+      while (slice.length < perPage) slice.push(null);
+      pages.push(slice);
+    }
+    if (pages.length === 0 && alignmentMode) {
+      pages.push(Array<PrintMember | null>(perPage).fill(null));
+    }
+    return pages;
+  }, [labelItems, perPage, alignmentMode]);
+
+  const displayCount = includeQr && mode === 'labels'
+    ? Math.min(filteredMembers.length, 500)
+    : filteredMembers.length;
   const qrCapped = mode === 'labels' && includeQr && filteredMembers.length > 500;
 
   return (
@@ -184,6 +339,19 @@ function PrintPageContent() {
         </div>
 
         <div className={styles.filterRow}>
+          {mode === 'labels' && (
+            <select
+              className={styles.select}
+              value={presetId}
+              onChange={(e) => setPresetId(e.target.value)}
+              aria-label="選擇標籤紙規格"
+            >
+              {LABEL_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>{p.label}</option>
+              ))}
+            </select>
+          )}
+
           <select
             className={styles.select}
             value={city}
@@ -217,19 +385,70 @@ function PrintPageContent() {
             <option value="CONFIRMED">僅已確認</option>
             <option value="UPDATED">僅已更新</option>
           </select>
-
-          {mode === 'labels' && (
-            <select
-              className={styles.select}
-              value={labelCols}
-              onChange={(e) => setLabelCols(e.target.value as '2' | '3')}
-              aria-label="每排欄數"
-            >
-              <option value="2">每排 2 欄（大字＋QR）</option>
-              <option value="3">每排 3 欄（緊湊郵寄）</option>
-            </select>
-          )}
         </div>
+
+        {mode === 'labels' && (
+          <div className={styles.calibrateRow}>
+            <label className={styles.inlineField}>
+              <span>從第</span>
+              <input
+                type="number"
+                min={1}
+                max={perPage}
+                className={styles.numInput}
+                value={startSlot}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value || '1', 10);
+                  setStartSlot(Math.max(1, Math.min(perPage, Number.isNaN(val) ? 1 : val)));
+                }}
+                aria-label="從第幾格開始印"
+              />
+              <span>格開始（1–{perPage}）</span>
+            </label>
+
+            <label className={styles.inlineField}>
+              <span>上下微調</span>
+              <input
+                type="number"
+                step={0.5}
+                min={-10}
+                max={10}
+                className={styles.numInput}
+                value={offsetTopMm}
+                onChange={(e) => updateOffset(parseFloat(e.target.value || '0') || 0, offsetLeftMm)}
+                aria-label="上下微調毫米"
+              />
+              <span>mm</span>
+            </label>
+
+            <label className={styles.inlineField}>
+              <span>左右微調</span>
+              <input
+                type="number"
+                step={0.5}
+                min={-10}
+                max={10}
+                className={styles.numInput}
+                value={offsetLeftMm}
+                onChange={(e) => updateOffset(offsetTopMm, parseFloat(e.target.value || '0') || 0)}
+                aria-label="左右微調毫米"
+              />
+              <span>mm</span>
+            </label>
+
+            {(offsetTopMm !== 0 || offsetLeftMm !== 0) && (
+              <button
+                type="button"
+                className={styles.resetOffsetBtn}
+                onClick={() => updateOffset(0, 0)}
+                title="重設偏移為 0"
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                歸零
+              </button>
+            )}
+          </div>
+        )}
 
         <div className={styles.checkRow}>
           <label className={styles.checkLabel}>
@@ -238,7 +457,7 @@ function PrintPageContent() {
               checked={excludeDuplicates}
               onChange={(e) => setExcludeDuplicates(e.target.checked)}
             />
-            自動排除完全重複筆數
+            排除完全重複
           </label>
           <label className={styles.checkLabel}>
             <input
@@ -246,24 +465,52 @@ function PrintPageContent() {
               checked={preferContact}
               onChange={(e) => setPreferContact(e.target.checked)}
             />
-            有二代聯絡人時加註「代轉／收」
+            加註二代代轉
           </label>
           {mode === 'labels' && (
-            <label className={styles.checkLabel}>
-              <input
-                type="checkbox"
-                checked={includeQr}
-                onChange={(e) => setIncludeQr(e.target.checked)}
-              />
-              附專屬自主回報 QR Code
-            </label>
+            <>
+              <label className={styles.checkLabel}>
+                <input
+                  type="checkbox"
+                  checked={showSerial}
+                  onChange={(e) => setShowSerial(e.target.checked)}
+                />
+                顯示序號
+              </label>
+              <label className={styles.checkLabel}>
+                <input
+                  type="checkbox"
+                  checked={includeQr}
+                  onChange={(e) => setIncludeQr(e.target.checked)}
+                />
+                附 QR Code
+              </label>
+              <label className={styles.checkLabel}>
+                <input
+                  type="checkbox"
+                  checked={alignmentMode}
+                  onChange={(e) => setAlignmentMode(e.target.checked)}
+                />
+                印對位測試格線
+              </label>
+            </>
           )}
           <span className={styles.countInfo}>
-            預計列印：<strong>{displayCount}</strong> 筆
-            {members.length !== filteredMembers.length && `（已排除重複 ${members.length - filteredMembers.length} 筆）`}
+            <strong>{displayCount}</strong> 筆
+            {mode === 'labels' && ` · 共 ${labelPages.length} 張 A4`}
+            {members.length !== filteredMembers.length && `（已排除重複 ${members.length - filteredMembers.length}）`}
             {generatingQr && ' · 產生 QR Code 中...'}
           </span>
         </div>
+
+        {mode === 'labels' && (
+          <div className={styles.printTip}>
+            <Info size={16} aria-hidden="true" />
+            <span>
+              列印設定：紙張 <strong>A4</strong> · 邊界 <strong>無</strong> · 縮放 <strong>100%（取消符合紙張大小）</strong> · <strong>取消勾選「頁首與頁尾」</strong>。首次建議勾選「印對位測試格線」先印在白紙上疊對光。
+            </span>
+          </div>
+        )}
 
         {qrCapped && (
           <div className={styles.warnHint}>
@@ -274,36 +521,97 @@ function PrintPageContent() {
 
       {loading ? (
         <p className={styles.loadingMsg}>讀取名冊中...</p>
-      ) : filteredMembers.length === 0 ? (
+      ) : filteredMembers.length === 0 && !alignmentMode ? (
         <p className={styles.loadingMsg}>沒有符合條件的資料可列印。</p>
       ) : mode === 'labels' ? (
-        <div className={labelCols === '3' ? styles.labelGrid3 : styles.labelGrid2}>
-          {filteredMembers.slice(0, includeQr ? 500 : 2000).map((m) => (
-            <div key={m.id} className={styles.labelCard}>
-              <div className={styles.labelText}>
-                <div className={styles.labelPostal}>
-                  {m.postalCode || '□□□'}
-                  {m.serialNumber ? <span className={styles.labelSerial}> #{m.serialNumber}</span> : null}
-                </div>
-                <div className={styles.labelAddr}>
-                  {m.city}{m.district || ''}{m.village || ''} {m.address}
-                </div>
-                <div className={styles.labelRecipient}>
-                  {m.name} 宗親 台啟
-                </div>
-                {preferContact && m.contactName && (
-                  <div className={styles.labelContact}>
-                    （可由 {m.contactName}{m.contactRelation ? `／${m.contactRelation}` : ''} 代轉收）
-                  </div>
-                )}
+        <div className={styles.sheetsContainer}>
+          {labelPages.map((pageItems, pageIdx) => (
+            <div
+              key={`page-${pageIdx}`}
+              className={`${styles.sheetPage} ${alignmentMode ? styles.sheetAlignment : ''}`}
+              aria-label={`第 ${pageIdx + 1} 頁，${preset.id}`}
+            >
+              <div className={styles.sheetBadge}>
+                第 {pageIdx + 1} / {labelPages.length} 張 · {preset.id}（{perPage} 格 · {preset.widthMm}×{preset.heightMm}mm）
               </div>
-              {includeQr && m.reportCode && qrMap[m.reportCode] && (
-                <div className={styles.labelQr}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={qrMap[m.reportCode]} alt={`回報碼 ${m.reportCode}`} />
-                  <span>掃碼補電話</span>
-                </div>
-              )}
+              <div
+                className={styles.sheetGrid}
+                style={{
+                  paddingTop: `${preset.baseTopMm}mm`,
+                  paddingLeft: `${preset.baseLeftMm}mm`,
+                  transform:
+                    offsetTopMm !== 0 || offsetLeftMm !== 0
+                      ? `translate(${offsetLeftMm}mm, ${offsetTopMm}mm)`
+                      : undefined,
+                  gridTemplateColumns: `repeat(${preset.cols}, ${preset.widthMm}mm)`,
+                  gridAutoRows: `${preset.heightMm}mm`,
+                }}
+              >
+                {pageItems.map((m, slotIdx) => {
+                  const slotNumber = slotIdx + 1;
+                  if (!m) {
+                    return (
+                      <div
+                        key={`empty-${pageIdx}-${slotIdx}`}
+                        className={styles.labelCellEmpty}
+                        style={{
+                          padding: `${preset.padYmm}mm ${preset.padXmm}mm`,
+                        }}
+                      >
+                        {alignmentMode && (
+                          <span className={styles.slotMarker}>{slotNumber}</span>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  const streetText = buildStreetText(m);
+                  const isLongAddr = streetText.length >= 26;
+                  const cellClass = [
+                    styles.labelCell,
+                    preset.compact ? styles.cellCompact : styles.cellTall,
+                  ].join(' ');
+
+                  return (
+                    <div
+                      key={m.id}
+                      className={cellClass}
+                      style={{
+                        padding: `${preset.padYmm}mm ${preset.padXmm}mm`,
+                      }}
+                    >
+                      {alignmentMode && (
+                        <span className={styles.slotMarker}>{slotNumber}</span>
+                      )}
+                      <div className={styles.labelText}>
+                        <div className={isLongAddr ? styles.lineAddrLong : styles.lineAddr}>
+                          <span className={styles.postalText}>{m.postalCode || '□□□'}</span>
+                          <span>{streetText}</span>
+                        </div>
+                        <div className={styles.lineRecipient}>
+                          <span className={styles.recipientName}>{m.name}</span>
+                          <span className={styles.salutation}> 宗親 台啟</span>
+                          {showSerial && m.serialNumber != null && (
+                            <span className={styles.serialTag}> #{m.serialNumber}</span>
+                          )}
+                        </div>
+                        {preferContact && m.contactName && (
+                          <div className={styles.lineContact}>
+                            代轉：{m.contactName}{m.contactRelation ? `（${m.contactRelation}）` : ''}
+                          </div>
+                        )}
+                      </div>
+                      {includeQr && m.reportCode && qrMap[m.reportCode] && (
+                        <div className={preset.compact ? styles.labelQrCompact : styles.labelQr}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={qrMap[m.reportCode]} alt={`回報碼 ${m.reportCode}`} />
+                          {!preset.compact && <span>掃碼補電話</span>}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           ))}
         </div>
