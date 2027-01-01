@@ -54,8 +54,8 @@ interface UserTreeItem {
 
 function buildUserTree(users: UserData[], isManagerView: boolean): UserTreeItem[] {
   if (isManagerView) {
-    return [...users]
-      .sort((a, b) => a.displayName.localeCompare(b.displayName, 'zh-Hant'))
+    return users
+      .toSorted((a, b) => a.displayName.localeCompare(b.displayName, 'zh-Hant'))
       .map((u) => ({ user: u, depth: 0 as const, childCount: 0 }));
   }
 

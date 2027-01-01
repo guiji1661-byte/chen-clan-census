@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v1.15.0';
+export const APP_VERSION = 'v1.15.1';
 
 export interface ChangelogEntry {
   version: string;
@@ -8,6 +8,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.15.1',
+    date: '2027-01-01',
+    title: 'Modern Web Guidance 現代化優化',
+    items: [
+      '確認對話框（ConfirmDialog）升級為原生 <dialog> + showModal()，具備原生頂層渲染、Esc／手機返回鍵關閉、焦點管理、防背景滾動穿透與 Safari 點擊背景關閉相容退路。',
+      '管理後台人員排序改用非變異陣列方法 Array.prototype.toSorted()，清除 legacy-scan 檢出的過時寫法。',
+    ],
+  },
   {
     version: 'v1.15.0',
     date: '2027-01-01',
