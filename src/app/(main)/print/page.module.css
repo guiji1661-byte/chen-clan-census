@@ -289,13 +289,13 @@
 
 /* ── WL-9226 (22.8mm) 郵差友善大字排版 ─────────────────── */
 .cellCompact .labelText {
-  gap: 1.4mm;
+  gap: 1.2mm;
 }
 
 .cellCompact .lineAddr {
-  font-size: 10.5pt;
-  font-weight: 600;
-  line-height: 1.2;
+  font-size: 12.5pt;
+  font-weight: 700;
+  line-height: 1.15;
   color: #000000;
   white-space: nowrap;
   overflow: hidden;
@@ -303,9 +303,9 @@
 }
 
 .cellCompact .lineAddrLong {
-  font-size: 9pt;
-  font-weight: 600;
-  line-height: 1.18;
+  font-size: 10.8pt;
+  font-weight: 700;
+  line-height: 1.12;
   color: #000000;
   overflow: hidden;
   display: -webkit-box;
@@ -314,9 +314,9 @@
 }
 
 .cellCompact .postalText {
-  font-size: 11.5pt;
+  font-size: 13.5pt;
   font-weight: 800;
-  letter-spacing: 0.6pt;
+  letter-spacing: 0.5pt;
   margin-right: 1.8mm;
   color: #000000;
 }
@@ -330,7 +330,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 2mm;
-  line-height: 1.15;
+  line-height: 1.12;
   color: #000000;
 }
 
@@ -342,14 +342,14 @@
 }
 
 .cellCompact .recipientName {
-  font-size: 13pt;
+  font-size: 15.5pt;
   font-weight: 800;
-  letter-spacing: 0.5pt;
+  letter-spacing: 0.6pt;
   color: #000000;
 }
 
 .cellCompact .salutation {
-  font-size: 10pt;
+  font-size: 11.5pt;
   font-weight: 600;
   color: #111111;
 }
@@ -362,14 +362,14 @@
 }
 
 .cellCompact .contactInline {
-  font-size: 7.5pt;
+  font-size: 8pt;
   font-weight: 500;
   color: #222222;
   white-space: nowrap;
 }
 
 .cellCompact .serialTag {
-  font-size: 7pt;
+  font-size: 7.5pt;
   color: #666666;
   font-weight: 400;
   white-space: nowrap;
@@ -377,25 +377,25 @@
 
 /* ── 較高規格 (9220 / 9218 / 9212C) 排版 ──────────────── */
 .cellTall .labelText {
-  gap: 2mm;
+  gap: 2.2mm;
 }
 
 .cellTall .lineAddr {
-  font-size: 11.5pt;
-  font-weight: 600;
-  line-height: 1.25;
-  color: #000000;
-}
-
-.cellTall .lineAddrLong {
-  font-size: 10pt;
-  font-weight: 600;
+  font-size: 13.5pt;
+  font-weight: 700;
   line-height: 1.2;
   color: #000000;
 }
 
+.cellTall .lineAddrLong {
+  font-size: 11.5pt;
+  font-weight: 700;
+  line-height: 1.18;
+  color: #000000;
+}
+
 .cellTall .postalText {
-  font-size: 13pt;
+  font-size: 14.5pt;
   font-weight: 800;
   letter-spacing: 0.8pt;
   margin-right: 2mm;
@@ -411,7 +411,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 2mm;
-  line-height: 1.25;
+  line-height: 1.2;
   color: #000000;
 }
 
@@ -420,14 +420,14 @@
 }
 
 .cellTall .recipientName {
-  font-size: 15pt;
+  font-size: 17.5pt;
   font-weight: 800;
-  letter-spacing: 0.5pt;
+  letter-spacing: 0.6pt;
   color: #000000;
 }
 
 .cellTall .salutation {
-  font-size: 11.5pt;
+  font-size: 12.5pt;
   font-weight: 600;
   color: #111111;
 }

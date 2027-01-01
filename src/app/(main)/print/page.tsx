@@ -56,8 +56,8 @@ const LABEL_PRESETS: LabelPreset[] = [
     heightMm: 22.8,
     baseTopMm: 0.3,
     baseLeftMm: 0,
-    padYmm: 1.8,
-    padXmm: 3.5,
+    padYmm: 1.2,
+    padXmm: 3,
     compact: true,
   },
   {
@@ -574,7 +574,7 @@ function PrintPageContent() {
 
                   const streetText = buildStreetText(m);
                   const visualAddrLen = estimateFullWidthLen(`${m.postalCode || ''} ${streetText}`);
-                  const isLongAddr = visualAddrLen > 23;
+                  const isLongAddr = preset.compact ? visualAddrLen > 21 : visualAddrLen > 25;
                   const cellClass = [
                     styles.labelCell,
                     preset.compact ? styles.cellCompact : styles.cellTall,
