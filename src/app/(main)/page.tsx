@@ -4,6 +4,7 @@ import { getSessionFromCookie } from '@/lib/auth/session';
 import { getEffectiveEditableAssignments } from '@/lib/auth/middleware';
 import { prisma } from '@/lib/db/client';
 import { CityProgressChart } from '@/components/city-progress-chart';
+import { MessageBoard } from '@/components/message-board';
 import styles from './page.module.css';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -263,7 +264,77 @@ export default async function DashboardPage() {
           editableAssignments={editableAssignments}
         />
       )}
+
+      {/* 所有等級皆可瀏覽的全國各縣市分布與進度 + 開放數據 */}
+      {(role === 'MANAGER' || role === 'VOLUNTEER') && <NationwideOverview />}
+
+      {/* 全員共用：留言白板 */}
+      <div className={styles.section}>
+        <h2 className={styles.sectionTitle}>留言白板（交辦與支援）</h2>
+        <MessageBoard currentUserId={user.id} currentUserRole={role} />
+      </div>
     </div>
+  );
+}
+
+async function NationwideOverview() {
+  const data = await getAdminDashboard();
+
+  return (
+    <>
+      <div className={styles.section}>
+        <h2 className={styles.sectionTitle}>全國總體進度</h2>
+        <div className={styles.statsGrid}>
+          <div className={styles.statCard}>
+            <span className={styles.statLabel}>總人數</span>
+            <span className={styles.statValuePrimary}>{data.totalMembers.toLocaleString()}</span>
+          </div>
+          <div className={styles.statCard}>
+            <span className={styles.statLabel}>已普查</span>
+            <span className={styles.statValueSuccess}>{data.surveyed.toLocaleString()}</span>
+          </div>
+          <div className={styles.statCard}>
+            <span className={styles.statLabel}>未普查</span>
+            <span className={styles.statValueWarning}>{data.pending.toLocaleString()}</span>
+          </div>
+          <div className={styles.statCard}>
+            <span className={styles.statLabel}>新增</span>
+            <span className={styles.statValueInfo}>{data.newCount.toLocaleString()}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className={styles.section}>
+        <h2 className={styles.sectionTitle}>各縣市分布與進度</h2>
+        {data.byCity.length > 0 ? (
+          <CityProgressChart data={data.byCity} />
+        ) : (
+          <p className={styles.emptyState}>尚無資料</p>
+        )}
+      </div>
+
+      <div className={styles.section}>
+        <h2 className={styles.sectionTitle}>最近普查活動</h2>
+        {data.recentActivity.length > 0 ? (
+          <ul className={styles.activityList}>
+            {data.recentActivity.map((item) => (
+              <li key={item.id} className={styles.activityItem}>
+                <span className={styles.activityName}>{item.name}</span>
+                <span className={styles.activityDetail}>
+                  {STATUS_LABELS[item.surveyStatus] || item.surveyStatus}
+                  {item.surveyedBy && ` — ${item.surveyedBy.displayName}`}
+                </span>
+                {item.surveyedAt && (
+                  <span className={styles.activityTime}>{timeAgo(item.surveyedAt)}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={styles.emptyState}>尚無普查活動</p>
+        )}
+      </div>
+    </>
   );
 }
 

@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v1.6.0';
+export const APP_VERSION = 'v1.7.0';
 
 export interface ChangelogEntry {
   version: string;
@@ -8,6 +8,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.7.0',
+    date: '2027-01-01',
+    title: '全等級開放各縣市分布進度與首頁留言白板',
+    items: [
+      '所有登入角色（含總幹事與普查人員）在首頁皆可瀏覽全國 KPI 統計、「各縣市分布與進度」圖表與近期普查活動。',
+      '首頁新增「留言白板」，支援交辦／公告、需要支援、問題討論與一般留言，並可選擇「公開（全員可見）」或「指定特定人員」（含「給我的」篩選、置頂、已處理與刪除）。',
+    ],
+  },
   {
     version: 'v1.6.0',
     date: '2027-01-01',
