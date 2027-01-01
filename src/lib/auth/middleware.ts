@@ -71,6 +71,16 @@ export function withAuth(handler: AuthHandler) {
   };
 }
 
+/** 僅限系統管理員（SUPER_ADMIN） */
+export function withSuperAdmin(handler: AuthHandler) {
+  return withAuth(async (request, session) => {
+    if (session.user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: '僅限系統管理員存取' }, { status: 403 });
+    }
+    return handler(request, session);
+  });
+}
+
 /** 系統管理員 或 管理員 */
 export function withAdmin(handler: AuthHandler) {
   return withAuth(async (request, session) => {

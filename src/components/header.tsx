@@ -22,9 +22,17 @@ interface HeaderProps {
       manageVolunteers?: boolean;
     };
   };
+  siteTitle?: string;
+  siteSubtitle?: string;
+  siteTitleShort?: string;
 }
 
-export function Header({ user }: HeaderProps) {
+export function Header({
+  user,
+  siteTitle = '宗親普查系統',
+  siteSubtitle = '',
+  siteTitleShort = '普查系統',
+}: HeaderProps) {
   const canCreate = user.permissions?.createMembers ?? true;
   const canReview = user.permissions?.reviewSubmissions ?? false;
   const canManageUsers =
@@ -34,8 +42,13 @@ export function Header({ user }: HeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.left}>
-        <span className={styles.title}>宗親普查系統</span>
-        <span className={styles.titleShort}>普查系統</span>
+        <Link href="/" className={styles.brandLink} aria-label={`${siteTitle}，回到首頁`} title="回到首頁">
+          <span className={styles.title}>{siteTitle}</span>
+          <span className={styles.titleShort}>{siteTitleShort}</span>
+          {siteSubtitle && (
+            <span className={styles.subtitle}>{siteSubtitle}</span>
+          )}
+        </Link>
       </div>
 
       <div className={styles.right}>

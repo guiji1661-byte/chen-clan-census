@@ -1,20 +1,42 @@
+import type { Metadata } from 'next';
+import { getSiteSettings } from '@/lib/settings';
+import { APP_VERSION } from '@/lib/version';
 import LoginForm from './login-form';
 import styles from './login.module.css';
 
-export const metadata = {
-  title: '登入 · 宗親普查系統',
-};
+export const dynamic = 'force-dynamic';
 
-export default function LoginPage() {
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSiteSettings();
+  return {
+    title: `登入 · ${settings.siteTitle}`,
+  };
+}
+
+export default async function LoginPage() {
+  const settings = await getSiteSettings();
+
   return (
     <main className={styles.container}>
       <div className={styles.card}>
         <div className={styles.header}>
           <div className={styles.logo}>🏠</div>
-          <h1 className={styles.title}>宗親普查系統</h1>
-          <p className={styles.subtitle}>祭祖名單普查管理</p>
+          <h1 className={styles.title}>{settings.siteTitle}</h1>
+          {settings.siteSubtitle && (
+            <p className={styles.subtitle}>{settings.siteSubtitle}</p>
+          )}
         </div>
         <LoginForm />
+        <p
+          style={{
+            textAlign: 'center',
+            marginTop: 'var(--spacing-md)',
+            fontSize: 'clamp(11px, calc(var(--font-size-base) * 0.7), 13px)',
+            color: 'var(--color-text-muted)',
+          }}
+        >
+          版本 {APP_VERSION}
+        </p>
       </div>
     </main>
   );

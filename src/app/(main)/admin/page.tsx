@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   UserPlus,
   Pencil,
@@ -9,11 +10,13 @@ import {
   UserCheck,
   Trash2,
   ShieldCheck,
+  Settings2,
   Users,
   RotateCcw,
   X,
 } from 'lucide-react';
 import { UserFormModal, ManagerOption, UserFormData } from '@/components/user-form-modal';
+import { AdminSystemPanel } from '@/components/admin-system-panel';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import {
   PERMISSION_DEFINITIONS,
@@ -81,8 +84,12 @@ function formatEditableAreas(user: UserData): string {
   return parts.length > 0 ? parts.join('、') : '尚未設定';
 }
 
-export default function AdminPage() {
-  const [activeTab, setActiveTab] = useState<'accounts' | 'matrix'>('accounts');
+function AdminPageContent() {
+  const searchParams = useSearchParams();
+  const initialTab = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<'accounts' | 'matrix' | 'system'>(
+    initialTab === 'matrix' || initialTab === 'system' ? initialTab : 'accounts'
+  );
   const [users, setUsers] = useState<UserData[]>([]);
   const [managers, setManagers] = useState<ManagerOption[]>([]);
   const [currentUser, setCurrentUser] = useState<CurrentUserInfo | null>(null);
@@ -127,6 +134,14 @@ export default function AdminPage() {
   }, [fetchData]);
 
   const isManagerView = currentUser?.role === 'MANAGER';
+  const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
+
+  // 若非系統管理員誤帶 ?tab=system，退回帳號分頁
+  useEffect(() => {
+    if (currentUser && currentUser.role !== 'SUPER_ADMIN' && activeTab === 'system') {
+      setActiveTab('accounts');
+    }
+  }, [currentUser, activeTab]);
 
   const getEffective = (user: UserData): PermissionMap => {
     if (user.effectivePermissions) return user.effectivePermissions;
@@ -396,6 +411,18 @@ export default function AdminPage() {
           <ShieldCheck size={18} aria-hidden="true" />
           權限矩陣
         </button>
+        {isSuperAdmin && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'system'}
+            className={activeTab === 'system' ? styles.tabActive : styles.tab}
+            onClick={() => setActiveTab('system')}
+          >
+            <Settings2 size={18} aria-hidden="true" />
+            系統與版本
+          </button>
+        )}
       </div>
 
       {notice && (
@@ -415,18 +442,22 @@ export default function AdminPage() {
         </div>
       )}
 
-      <div className={styles.toolbar}>
-        <span className={styles.countText}>
-          共 {users.length} 位{isManagerView ? '普查人員' : '使用者'}
-          {activeTab === 'matrix' && ' · 點擊勾選框即刻儲存'}
-        </span>
-        <button className={styles.addBtn} onClick={handleAdd} type="button">
-          <UserPlus size={18} aria-hidden="true" />
-          {isManagerView ? '新增普查人員' : '新增使用者'}
-        </button>
-      </div>
+      {activeTab !== 'system' && (
+        <div className={styles.toolbar}>
+          <span className={styles.countText}>
+            共 {users.length} 位{isManagerView ? '普查人員' : '使用者'}
+            {activeTab === 'matrix' && ' · 點擊勾選框即刻儲存'}
+          </span>
+          <button className={styles.addBtn} onClick={handleAdd} type="button">
+            <UserPlus size={18} aria-hidden="true" />
+            {isManagerView ? '新增普查人員' : '新增使用者'}
+          </button>
+        </div>
+      )}
 
-      {activeTab === 'accounts' ? (
+      {activeTab === 'system' && isSuperAdmin ? (
+        <AdminSystemPanel onNotice={setNotice} />
+      ) : activeTab === 'accounts' ? (
         <>
           {/* Desktop Table */}
           <div className={styles.tableWrapper}>
@@ -690,5 +721,13 @@ export default function AdminPage() {
         onCancel={() => setPendingConfirm(null)}
       />
     </div>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <Suspense fallback={<div className={styles.page}><p>載入中...</p></div>}>
+      <AdminPageContent />
+    </Suspense>
   );
 }
