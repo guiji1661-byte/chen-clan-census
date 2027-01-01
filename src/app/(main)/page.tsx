@@ -271,7 +271,11 @@ export default async function DashboardPage() {
       {/* 全員共用：留言白板 */}
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>留言白板（交辦與支援）</h2>
-        <MessageBoard currentUserId={user.id} currentUserRole={role} />
+        <MessageBoard
+          currentUserId={user.id}
+          currentUserRole={role}
+          isReadOnly={user.username === 'demo'}
+        />
       </div>
     </div>
   );

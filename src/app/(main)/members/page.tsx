@@ -89,9 +89,11 @@ const SORT_LABELS: Record<CitySortMode, string> = {
 };
 
 interface UserInfo {
+  username?: string;
   role: string;
   hasGlobalEdit?: boolean;
   permissions?: PermissionMap;
+  editableAssignments?: { city: string; district: string | null }[];
 }
 
 function useMediaQuery(query: string): boolean {
@@ -155,6 +157,8 @@ function MembersPageContent() {
         setUserInfo(u);
         if (
           (u?.role === 'VOLUNTEER' || u?.role === 'MANAGER') &&
+          u?.username !== 'demo' &&
+          (u?.editableAssignments?.length || 0) > 0 &&
           !initialCity &&
           !initialScope
         ) {

@@ -62,6 +62,7 @@ interface BoardMessageItem {
 interface MessageBoardProps {
   currentUserId: string;
   currentUserRole: string;
+  isReadOnly?: boolean;
 }
 
 function formatTimeAgo(iso: string): string {
@@ -80,7 +81,7 @@ function formatTimeAgo(iso: string): string {
   });
 }
 
-export function MessageBoard({ currentUserId, currentUserRole }: MessageBoardProps) {
+export function MessageBoard({ currentUserId, currentUserRole, isReadOnly = false }: MessageBoardProps) {
   const [messages, setMessages] = useState<BoardMessageItem[]>([]);
   const [recipients, setRecipients] = useState<UserBrief[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,11 +100,12 @@ export function MessageBoard({ currentUserId, currentUserRole }: MessageBoardPro
   const isAnyAdmin = currentUserRole === 'SUPER_ADMIN' || currentUserRole === 'ADMIN';
 
   useEffect(() => {
+    if (isReadOnly) return;
     fetch('/api/board/recipients')
       .then((r) => (r.ok ? r.json() : { recipients: [] }))
       .then((data: { recipients?: UserBrief[] }) => setRecipients(data.recipients || []))
       .catch(() => {});
-  }, []);
+  }, [isReadOnly]);
 
   const fetchMessages = useCallback(async () => {
     setLoading(true);
@@ -215,6 +217,7 @@ export function MessageBoard({ currentUserId, currentUserRole }: MessageBoardPro
 
   return (
     <div className={styles.board}>
+      {!isReadOnly && (
       <form onSubmit={handleSubmit} className={styles.composer}>
         <div className={styles.composerTop}>
           <span className={styles.composerLabel}>
@@ -302,6 +305,7 @@ export function MessageBoard({ currentUserId, currentUserRole }: MessageBoardPro
           </p>
         )}
       </form>
+      )}
 
       <div className={styles.filterRow} role="tablist" aria-label="留言篩選">
         {FILTERS.map((f) => (
@@ -369,6 +373,7 @@ export function MessageBoard({ currentUserId, currentUserRole }: MessageBoardPro
 
                 <p className={styles.msgContent}>{msg.content}</p>
 
+                {!isReadOnly && (canPin && !msg.recipient || canResolve || canDelete) && (
                 <div className={styles.msgActions}>
                   {canPin && !msg.recipient && (
                     <button
@@ -410,6 +415,7 @@ export function MessageBoard({ currentUserId, currentUserRole }: MessageBoardPro
                     </button>
                   )}
                 </div>
+                )}
               </article>
             );
           })}

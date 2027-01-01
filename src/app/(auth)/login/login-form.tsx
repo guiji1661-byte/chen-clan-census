@@ -2,7 +2,7 @@
 
 import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, AlertCircle, Compass } from 'lucide-react';
 import styles from './login.module.css';
 
 export default function LoginForm() {
@@ -11,6 +11,7 @@ export default function LoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -36,7 +37,6 @@ export default function LoginForm() {
         return;
       }
 
-      // 成功：檢查是否需要首次改密碼
       if (data.requirePasswordChange) {
         router.push('/change-password?must=1');
       } else {
@@ -50,9 +50,29 @@ export default function LoginForm() {
     }
   }
 
+  async function handleDemoLogin() {
+    setError('');
+    setDemoLoading(true);
+    try {
+      const res = await fetch('/api/auth/demo', { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? '體驗帳號暫時無法登入');
+        return;
+      }
+      router.push('/');
+      router.refresh();
+    } catch {
+      setError('無法連線至伺服器，請稍後再試');
+    } finally {
+      setDemoLoading(false);
+    }
+  }
+
+  const busy = loading || demoLoading;
+
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
-      {/* 錯誤訊息 */}
       {error && (
         <div className={styles.errorBox} role="alert">
           <AlertCircle size={18} className={styles.errorIcon} aria-hidden />
@@ -60,7 +80,6 @@ export default function LoginForm() {
         </div>
       )}
 
-      {/* 帳號 */}
       <div className={styles.field}>
         <label htmlFor="username" className={styles.label}>
           帳號
@@ -75,11 +94,10 @@ export default function LoginForm() {
           placeholder="請輸入帳號"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          disabled={loading}
+          disabled={busy}
         />
       </div>
 
-      {/* 密碼 */}
       <div className={styles.field}>
         <label htmlFor="password" className={styles.label}>
           密碼
@@ -95,7 +113,7 @@ export default function LoginForm() {
             placeholder="請輸入密碼"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            disabled={loading}
+            disabled={busy}
           />
           <button
             type="button"
@@ -113,10 +131,26 @@ export default function LoginForm() {
         </div>
       </div>
 
-      {/* 登入按鈕 */}
-      <button type="submit" className={styles.button} disabled={loading}>
+      <button type="submit" className={styles.button} disabled={busy}>
         {loading ? '登入中…' : '登入'}
       </button>
+
+      <div className={styles.divider}>
+        <span>或</span>
+      </div>
+
+      <button
+        type="button"
+        className={styles.demoButton}
+        onClick={handleDemoLogin}
+        disabled={busy}
+      >
+        <Compass size={18} aria-hidden="true" />
+        {demoLoading ? '進入體驗模式…' : '以體驗帳號瀏覽（唯讀）'}
+      </button>
+      <p className={styles.demoHint}>
+        可瀏覽圖表、名單、操作說明與列印預覽，無法修改或刪除資料
+      </p>
     </form>
   );
 }

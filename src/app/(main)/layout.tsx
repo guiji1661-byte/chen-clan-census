@@ -35,6 +35,7 @@ export default async function MainLayout({
   ]);
 
   const isSuperAdmin = session.user.role === 'SUPER_ADMIN';
+  const isDemo = session.user.username === 'demo';
 
   return (
     <div className={styles.layoutWrapper}>
@@ -53,8 +54,17 @@ export default async function MainLayout({
         siteTitleShort={settings.siteTitleShort}
         siteLogo={settings.siteLogo}
       />
+      {isDemo && (
+        <div className={styles.demoBanner} role="status">
+          目前為「<strong>體驗帳號</strong>」唯讀瀏覽模式：可檢視圖表、名單、操作說明與預覽列印，無法修改、刪除或張貼留言。
+        </div>
+      )}
       <main className={styles.mainContent}>{children}</main>
       <footer className={styles.footer}>
+        <Link href="/guide" className={styles.footerGuideLink}>
+          操作說明
+        </Link>
+        <span className={styles.footerSep} aria-hidden="true">·</span>
         {isSuperAdmin ? (
           <Link href="/admin?tab=system" className={styles.versionLink}>
             版本 {APP_VERSION} · 編修紀錄與系統設定

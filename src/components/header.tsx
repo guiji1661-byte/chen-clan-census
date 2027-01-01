@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { HelpCircle } from 'lucide-react';
 import { FontSizeSwitcher } from './font-size-switcher';
 import { LogoutButton } from './logout-button';
 import styles from './header.module.css';
@@ -79,6 +80,10 @@ export function Header({
               {user.role === 'MANAGER' ? '人員' : '管理'}
             </Link>
           )}
+          <Link href="/guide" className={styles.navLink}>
+            <HelpCircle size={17} aria-hidden="true" />
+            說明
+          </Link>
           <LogoutButton className={styles.navLink} />
         </nav>
 

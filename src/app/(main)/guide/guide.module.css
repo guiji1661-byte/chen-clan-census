@@ -1,0 +1,709 @@
+.page {
+  animation: fadeIn 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-top: 4px solid var(--color-primary);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: calc(var(--font-size-base) * 0.74);
+  font-weight: 700;
+  margin-bottom: var(--spacing-xs);
+}
+
+.title {
+  font-size: calc(var(--font-size-base) * 1.35);
+  font-weight: 800;
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+}
+
+.subtitle {
+  font-size: calc(var(--font-size-base) * 0.88);
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+  max-width: 680px;
+}
+
+.printBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 8px var(--spacing-lg);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: calc(var(--font-size-base) * 0.86);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.printBtn:hover {
+  background: var(--color-primary-hover);
+}
+
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.tocChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px var(--spacing-md);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  font-size: calc(var(--font-size-base) * 0.8);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tocChip:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.section {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-lg);
+  box-shadow: var(--shadow-sm);
+  break-inside: avoid;
+}
+
+.sectionTitle {
+  font-size: calc(var(--font-size-base) * 1.12);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: var(--spacing-md);
+  padding-bottom: var(--spacing-xs);
+  border-bottom: 2px solid var(--color-border-light);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sectionTitle::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 1em;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+}
+
+/* ── Workflow ─────────────────────────────────────────── */
+.workflow {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-sm);
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .workflow {
+    grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+  }
+}
+
+.flowStep {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--color-background);
+  border: 1px solid var(--color-border-light);
+  height: 100%;
+}
+
+.flowNum {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flowStep span {
+  font-size: calc(var(--font-size-base) * 0.78);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.flowArrow {
+  color: var(--color-primary);
+  justify-self: center;
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .flowArrow {
+    display: block;
+  }
+}
+
+/* ── Split Grid ───────────────────────────────────────── */
+.splitGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-lg);
+  align-items: center;
+}
+
+@media (min-width: 860px) {
+  .splitGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.stepsCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.stepList {
+  padding-left: 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  font-size: calc(var(--font-size-base) * 0.9);
+  color: var(--color-text-primary);
+  line-height: 1.65;
+}
+
+.stepList code {
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-secondary);
+  color: var(--color-primary-dark);
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.inlineLink {
+  align-self: flex-start;
+  color: var(--color-primary);
+  font-weight: 700;
+  font-size: calc(var(--font-size-base) * 0.86);
+}
+
+.inlineLink:hover {
+  text-decoration: underline;
+}
+
+.inlineIcon {
+  vertical-align: -2px;
+  margin-right: 4px;
+  color: var(--color-primary);
+}
+
+/* ── Mockup Diagrams ──────────────────────────────────── */
+.mockupCard {
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.mockupLabel {
+  font-size: calc(var(--font-size-base) * 0.68);
+  font-weight: 700;
+  color: var(--color-text-muted);
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+
+.mockupCaption {
+  font-size: calc(var(--font-size-base) * 0.76);
+  color: var(--color-text-secondary);
+  margin-top: 4px;
+}
+
+.mockHeaderBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--color-surface);
+  border-top: 3px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.mockBrand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mockBar {
+  width: 3px;
+  height: 28px;
+  background: var(--color-primary);
+  border-radius: 2px;
+}
+
+.mockTitleText {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  line-height: 1.2;
+}
+
+.mockSubText {
+  font-size: 0.74rem;
+  color: var(--color-text-secondary);
+}
+
+.mockFontCtrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+}
+
+.mockKey {
+  padding: 2px 7px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-secondary);
+  font-weight: 700;
+}
+
+.mockSearchBox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+.mockFilterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mockSelect {
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: 0.74rem;
+  color: var(--color-text-primary);
+}
+
+.mockSelectPrimary {
+  composes: mockSelect;
+  background: var(--color-primary-light);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.mockRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+}
+
+.mockPermOk {
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-secondary-light);
+  color: var(--color-secondary);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.mockPermRead {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-secondary);
+  color: var(--color-text-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.mockStatusGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.mockStatusBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: var(--radius-md);
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.sConfirmed { background: var(--color-status-confirmed); }
+.sUpdated { background: var(--color-status-updated); opacity: 0.6; }
+.sNotFound { background: var(--color-status-not-found); opacity: 0.6; }
+.sWrong { background: var(--color-status-wrong-address); opacity: 0.6; }
+.sMoved { background: var(--color-status-moved); opacity: 0.6; }
+.sDeceased { background: var(--color-status-deceased); opacity: 0.6; }
+
+.mockRestoreBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.mockRestoreBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.mockResetBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.mockCandAlert {
+  background: var(--color-warning-bg);
+  border: 1px solid rgba(154, 91, 0, 0.3);
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
+}
+
+.mockCandTitle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-warning);
+  font-size: 0.74rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.mockCandRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  font-size: 0.76rem;
+}
+
+.mockCityTag {
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-secondary-light);
+  color: var(--color-secondary);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.mockMergeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.mockDiffRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  font-size: 0.74rem;
+}
+
+.mockDiffOld {
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-secondary);
+}
+
+.mockDiffNew {
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-edit-bg);
+  border: 1px solid rgba(180, 83, 9, 0.25);
+}
+
+.mockLabelSheet {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.mockSticker {
+  background: #FFFFFF;
+  border: 1px dashed #94A3B8;
+  border-radius: 4px;
+  padding: 8px;
+  color: #000000;
+}
+
+.mockStickerAddr {
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.mockStickerName {
+  font-size: 0.88rem;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+.mockStickerName span {
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+
+.mockStickerEmpty {
+  background: var(--color-surface-secondary);
+  border: 1px dashed #CBD5E1;
+  border-radius: 4px;
+  padding: 8px;
+  font-size: 0.68rem;
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.mockPrintNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+  margin-top: 4px;
+}
+
+/* ── Board & Role Table ───────────────────────────────── */
+.boardPreview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--spacing-sm);
+}
+
+.boardSample {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+  border: 1px solid var(--color-border-light);
+  font-size: calc(var(--font-size-base) * 0.82);
+}
+
+.bPin {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.bPub {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.bPriv {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.noteText {
+  font-size: calc(var(--font-size-base) * 0.86);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--spacing-md);
+}
+
+.roleTableWrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.roleTable {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 680px;
+  font-size: calc(var(--font-size-base) * 0.82);
+}
+
+.roleTable th,
+.roleTable td {
+  padding: 10px 10px;
+  border: 1px solid var(--color-border-light);
+  text-align: center;
+}
+
+.roleTable th:first-child,
+.roleTable td:first-child {
+  text-align: left;
+}
+
+.roleTable th {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.roleHead {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-primary);
+}
+
+.tableFootnote {
+  font-size: calc(var(--font-size-base) * 0.75);
+  color: var(--color-text-muted);
+  margin-top: var(--spacing-xs);
+}
+
+@media (max-width: 639px) {
+  .hero,
+  .section {
+    padding: var(--spacing-md);
+  }
+
+  .printBtn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .mockStatusGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  .toc,
+  .printBtn,
+  .inlineLink {
+    display: none !important;
+  }
+
+  .hero,
+  .section {
+    box-shadow: none;
+    border-color: #CBD5E1;
+    padding: 10px 14px;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

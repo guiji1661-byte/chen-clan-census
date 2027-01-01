@@ -9,6 +9,10 @@ const DELETE_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 // PATCH /api/board/[id] — 更新置頂／已處理狀態／內容
 export const PATCH = withAuth(async (request: NextRequest, session) => {
   try {
+    if (session.user.username === 'demo') {
+      return NextResponse.json({ error: '體驗帳號僅供唯讀瀏覽，無法異動留言' }, { status: 403 });
+    }
+
     const id = new URL(request.url).pathname.split('/').pop()!;
     const existing = await prisma.boardMessage.findUnique({ where: { id } });
     if (!existing) {
@@ -92,6 +96,10 @@ export const PATCH = withAuth(async (request: NextRequest, session) => {
 // DELETE /api/board/[id] — 刪除留言（原作者 或 系統管理員／管理員）
 export const DELETE = withAuth(async (request: NextRequest, session) => {
   try {
+    if (session.user.username === 'demo') {
+      return NextResponse.json({ error: '體驗帳號僅供唯讀瀏覽，無法刪除留言' }, { status: 403 });
+    }
+
     const id = new URL(request.url).pathname.split('/').pop()!;
     const existing = await prisma.boardMessage.findUnique({ where: { id } });
     if (!existing) {

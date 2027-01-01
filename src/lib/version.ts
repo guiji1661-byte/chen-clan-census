@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v1.10.0';
+export const APP_VERSION = 'v1.11.0';
 
 export interface ChangelogEntry {
   version: string;
@@ -8,6 +8,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.11.0',
+    date: '2027-01-01',
+    title: '新增唯讀體驗帳號與圖文並茂操作說明手冊',
+    items: [
+      '登入頁新增「以體驗帳號瀏覽（唯讀）」一鍵體驗入口，安全開放瀏覽全站圖表、名單、明細與列印預覽（禁止修改、刪除、匯出與私訊存取）。',
+      '新增「操作說明（/guide）」圖文手冊，含流程圖、各功能畫面示意、WL-9226 套印教學、角色權限表與 A4 手冊列印樣式。',
+    ],
+  },
   {
     version: 'v1.10.0',
     date: '2027-01-01',

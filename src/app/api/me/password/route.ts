@@ -6,6 +6,10 @@ import { logAudit } from '@/lib/audit';
 
 export const POST = withAuth(async (request: NextRequest, session) => {
   try {
+    if (session.user.username === 'demo') {
+      return NextResponse.json({ error: '體驗帳號僅供唯讀瀏覽，無法修改密碼' }, { status: 403 });
+    }
+
     const { currentPassword, newPassword } = await request.json();
 
     if (!currentPassword || !newPassword) {

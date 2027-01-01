@@ -4,6 +4,18 @@
   min-height: 100vh;
 }
 
+.demoBanner {
+  width: 100%;
+  background: var(--color-warning-bg);
+  border-bottom: 1px solid rgba(154, 91, 0, 0.25);
+  color: var(--color-warning);
+  text-align: center;
+  padding: 8px var(--spacing-md);
+  font-size: clamp(12px, calc(var(--font-size-base) * 0.78), 16px);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
 .mainContent {
   flex: 1;
   padding: var(--spacing-md);
@@ -20,6 +32,21 @@
   text-align: right;
   font-size: clamp(11px, calc(var(--font-size-base) * 0.7), 14px);
   color: var(--color-text-muted);
+}
+
+.footerGuideLink {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.footerGuideLink:hover {
+  text-decoration: underline;
+}
+
+.footerSep {
+  margin: 0 8px;
+  color: var(--color-border);
 }
 
 .versionText {
@@ -56,6 +83,10 @@
 }
 
 @media print {
+  .demoBanner {
+    display: none !important;
+  }
+
   .mainContent {
     padding: 0 !important;
     max-width: none !important;

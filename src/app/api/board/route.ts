@@ -68,6 +68,10 @@ export const GET = withAuth(async (request: NextRequest, session) => {
 // POST /api/board — 新增留言（支援公開或指定特定人員）
 export const POST = withAuth(async (request: NextRequest, session) => {
   try {
+    if (session.user.username === 'demo') {
+      return NextResponse.json({ error: '體驗帳號僅供唯讀瀏覽，無法張貼留言' }, { status: 403 });
+    }
+
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return NextResponse.json({ error: '請填寫留言內容' }, { status: 400 });

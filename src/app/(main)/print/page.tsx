@@ -33,6 +33,7 @@ interface CityInfo {
 }
 
 interface MeInfo {
+  username?: string;
   role: string;
   hasGlobalEdit?: boolean;
   permissions?: { printMailing?: boolean };
@@ -227,6 +228,8 @@ function PrintPageContent() {
         setMe(u);
         if (
           (u?.role === 'VOLUNTEER' || u?.role === 'MANAGER') &&
+          u?.username !== 'demo' &&
+          (u?.editableAssignments?.length || 0) > 0 &&
           !initialCity &&
           !initialScope
         ) {
