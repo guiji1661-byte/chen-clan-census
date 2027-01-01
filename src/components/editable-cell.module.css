@@ -1,0 +1,54 @@
+/* ── Editable Cell ────────────────────────────────────── */
+.cell {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition-fast);
+  overflow-wrap: anywhere;
+}
+
+.cell:hover {
+  background: var(--color-surface-hover);
+}
+
+.cell:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: -2px;
+  background: var(--color-surface-hover);
+}
+
+.cellEditing {
+  padding: 0;
+  cursor: default;
+}
+
+.cellEditing:hover {
+  background: transparent;
+}
+
+.input {
+  width: 100%;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border: 2px solid var(--color-edit-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-edit-bg);
+  font-size: calc(var(--font-size-base) * 0.85);
+  font-family: inherit;
+  color: var(--color-text-primary);
+  min-height: 44px;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-edit-focus);
+  outline-offset: 1px;
+  border-color: var(--color-edit-focus);
+}
+
+.placeholder {
+  color: var(--color-text-muted);
+  font-style: italic;
+  font-size: calc(var(--font-size-base) * 0.85);
+}
