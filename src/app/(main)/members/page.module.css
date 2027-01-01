@@ -189,6 +189,10 @@
   font-size: calc(var(--font-size-base) * 0.9);
 }
 
+.nowrapCell {
+  white-space: nowrap;
+}
+
 .table tbody tr {
   cursor: pointer;
   transition: background var(--transition-fast);

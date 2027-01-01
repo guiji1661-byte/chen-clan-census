@@ -44,6 +44,9 @@ export default function MemberDetailPage() {
 
   // Editable fields
   const [name, setName] = useState('');
+  const [postalCode, setPostalCode] = useState('');
+  const [district, setDistrict] = useState('');
+  const [village, setVillage] = useState('');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [note, setNote] = useState('');
@@ -76,6 +79,9 @@ export default function MemberDetailPage() {
         setMember(m);
         setCanEdit(data.canEdit !== false);
         setName(m.name);
+        setPostalCode(m.postalCode || '');
+        setDistrict(m.district || '');
+        setVillage(m.village || '');
         setAddress(m.address);
         setPhone(m.phone || '');
         setNote(m.note || '');
@@ -97,7 +103,15 @@ export default function MemberDetailPage() {
       const updateRes = await fetch(`/api/members/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, address, phone: phone || null, note: note || null }),
+        body: JSON.stringify({
+          name,
+          postalCode: postalCode.trim() || null,
+          district: district.trim() || null,
+          village: village.trim() || null,
+          address,
+          phone: phone || null,
+          note: note || null,
+        }),
       });
 
       if (!updateRes.ok) {
@@ -131,6 +145,9 @@ export default function MemberDetailPage() {
 
       setMember(latestMember);
       setName(latestMember.name);
+      setPostalCode(latestMember.postalCode || '');
+      setDistrict(latestMember.district || '');
+      setVillage(latestMember.village || '');
       setAddress(latestMember.address);
       setPhone(latestMember.phone || '');
       setNote(latestMember.note || '');
@@ -228,16 +245,42 @@ export default function MemberDetailPage() {
             />
           </div>
           <div className={styles.field}>
+            <label className={styles.fieldLabel}>郵遞區號</label>
+            <input
+              type="text"
+              className={styles.fieldInput}
+              value={postalCode}
+              onChange={(e) => setPostalCode(e.target.value)}
+              placeholder="例如 726"
+              maxLength={6}
+              disabled={!canEdit}
+            />
+          </div>
+          <div className={styles.field}>
             <label className={styles.fieldLabel}>縣市</label>
             <span className={styles.fieldValue}>{member.city}</span>
           </div>
           <div className={styles.field}>
-            <label className={styles.fieldLabel}>區域</label>
-            <span className={styles.fieldValue}>{member.district || '—'}</span>
+            <label className={styles.fieldLabel}>區/鎮/鄉/市</label>
+            <input
+              type="text"
+              className={styles.fieldInput}
+              value={district}
+              onChange={(e) => setDistrict(e.target.value)}
+              placeholder="例如 學甲區"
+              disabled={!canEdit}
+            />
           </div>
           <div className={styles.field}>
-            <label className={styles.fieldLabel}>里</label>
-            <span className={styles.fieldValue}>{member.village || '—'}</span>
+            <label className={styles.fieldLabel}>里/村</label>
+            <input
+              type="text"
+              className={styles.fieldInput}
+              value={village}
+              onChange={(e) => setVillage(e.target.value)}
+              placeholder="例如 中洲里"
+              disabled={!canEdit}
+            />
           </div>
           <div className={styles.field}>
             <label className={styles.fieldLabel}>地址</label>

@@ -236,6 +236,7 @@ export function UserFormModal({
                 onChange={(e) => setUsername(e.target.value)}
                 disabled={isEdit}
                 placeholder="登入帳號（3-30 字元）"
+                autoComplete="off"
               />
             </div>
 
@@ -250,6 +251,7 @@ export function UserFormModal({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="初始密碼（至少 6 碼）"
+                  autoComplete="new-password"
                 />
               </div>
             )}

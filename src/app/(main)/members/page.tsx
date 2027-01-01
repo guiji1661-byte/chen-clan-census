@@ -33,8 +33,10 @@ interface Member {
   id: string;
   serialNumber: number | null;
   name: string;
+  postalCode: string | null;
   city: string;
   district: string | null;
+  village: string | null;
   address: string;
   phone: string | null;
   surveyStatus: string;
@@ -213,8 +215,8 @@ function MembersPageContent() {
         <input
           type="text"
           className={styles.searchInput}
-          placeholder="搜尋姓名、地址或電話..."
-          aria-label="搜尋宗親姓名、地址或電話"
+          placeholder="搜尋姓名、郵遞區號、地址或電話..."
+          aria-label="搜尋宗親姓名、郵遞區號、地址或電話"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -295,8 +297,10 @@ function MembersPageContent() {
                 <tr>
                   <th>序號</th>
                   <th>姓名</th>
+                  <th>郵遞區號</th>
                   <th>縣市</th>
-                  <th>區域</th>
+                  <th>區/鎮/鄉/市</th>
+                  <th>里/村</th>
                   <th>地址</th>
                   <th>狀態</th>
                   {isRestrictedRole && <th>權限</th>}
@@ -317,18 +321,20 @@ function MembersPageContent() {
                       }
                     }}
                   >
-                    <td>{m.serialNumber ?? '—'}</td>
-                    <td><strong>{m.name}</strong></td>
-                    <td>{m.city}</td>
-                    <td>{m.district || '—'}</td>
+                    <td className={styles.nowrapCell}>{m.serialNumber ?? '—'}</td>
+                    <td className={styles.nowrapCell}><strong>{m.name}</strong></td>
+                    <td className={styles.nowrapCell}>{m.postalCode || '—'}</td>
+                    <td className={styles.nowrapCell}>{m.city}</td>
+                    <td className={styles.nowrapCell}>{m.district || '—'}</td>
+                    <td className={styles.nowrapCell}>{m.village || '—'}</td>
                     <td>{m.address}</td>
-                    <td>
+                    <td className={styles.nowrapCell}>
                       <span className={statusClass(m.surveyStatus)}>
                         {STATUS_LABELS[m.surveyStatus] || m.surveyStatus}
                       </span>
                     </td>
                     {isRestrictedRole && (
-                      <td>
+                      <td className={styles.nowrapCell}>
                         {m.canEdit ? (
                           <span className={styles.permEditable}>可編修</span>
                         ) : (
@@ -358,7 +364,7 @@ function MembersPageContent() {
                     )}
                   </span>
                   <span className={styles.cardAddress}>
-                    {m.city}{m.district || ''} {m.address}
+                    {m.postalCode ? `${m.postalCode} ` : ''}{m.city}{m.district || ''}{m.village || ''} {m.address}
                   </span>
                 </div>
                 <span className={statusClass(m.surveyStatus)}>
