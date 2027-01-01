@@ -143,13 +143,13 @@ export default function GuidePage() {
               <span className={styles.mockSelect}>同里門牌路線 ▾</span>
             </div>
             <div className={styles.mockRow}>
-              <span><strong>陳全宗</strong></span>
-              <span>724 台南市七股區...</span>
+              <span><strong>陳大明</strong></span>
+              <span>726 台南市學甲區示範里...</span>
               <span className={styles.mockPermOk}>可編修</span>
             </div>
             <div className={styles.mockRow}>
-              <span><strong>陳俊宏</strong></span>
-              <span>104 台北市中山區...</span>
+              <span><strong>陳美玲</strong></span>
+              <span>106 台北市大安區範例路...</span>
               <span className={styles.mockPermRead}><Lock size={11} /> 僅檢視</span>
             </div>
           </div>
@@ -221,8 +221,8 @@ export default function GuidePage() {
               </div>
               <div className={styles.mockCandRow}>
                 <div>
-                  <strong>#1413 陳俊宏</strong> <span className={styles.mockCityTag}>同縣市</span>
-                  <div className={styles.mockSubText}>104 台北市中山區松江路...</div>
+                  <strong>#001 陳大明</strong> <span className={styles.mockCityTag}>同縣市</span>
+                  <div className={styles.mockSubText}>726 台南市學甲區示範路一段10號</div>
                 </div>
                 <span className={styles.mockMergeBtn}><GitMerge size={13} /> 合併更新至此筆</span>
               </div>
@@ -278,12 +278,12 @@ export default function GuidePage() {
             <div className={styles.mockupLabel}>畫面示意：WL-9226（2 欄 × 13 列）</div>
             <div className={styles.mockLabelSheet}>
               <div className={styles.mockSticker}>
-                <div className={styles.mockStickerAddr}><strong>724</strong> 台南市七股區七股村3-15號</div>
-                <div className={styles.mockStickerName}>陳全宗 <span>宗親 台啟</span></div>
+                <div className={styles.mockStickerAddr}><strong>726</strong> 台南市學甲區示範路一段10號</div>
+                <div className={styles.mockStickerName}>陳大明 <span>宗親 台啟</span></div>
               </div>
               <div className={styles.mockSticker}>
-                <div className={styles.mockStickerAddr}><strong>106</strong> 新北市大安區建國南路二段...</div>
-                <div className={styles.mockStickerName}>陳傳圓 <span>宗親 台啟</span></div>
+                <div className={styles.mockStickerAddr}><strong>802</strong> 高雄市苓雅區港灣範例路66號</div>
+                <div className={styles.mockStickerName}>陳文龍 <span>宗親 台啟</span></div>
               </div>
               <div className={styles.mockStickerEmpty}>跳過已用格（從第 3 格開始印）</div>
               <div className={styles.mockStickerEmpty}>空白對位格</div>
@@ -306,14 +306,20 @@ export default function GuidePage() {
             <span>公告事項／需要支援 — 所有登入人員皆可看到</span>
           </div>
           <div className={styles.boardSample}>
-            <span className={styles.bPriv}><Lock size={11} /> 指定給 劉靜真</span>
-            <span>私訊交辦 — 僅本人、指定對象與管理員可見</span>
+            <span className={styles.bPriv}><Lock size={11} /> 指定給 示範普查員甲</span>
+            <span>私訊交辦 — 自動標示負責縣市，僅本人、指定對象與管理員可見</span>
           </div>
         </div>
 
         <p className={styles.noteText}>
           <MessageSquare size={16} className={styles.inlineIcon} aria-hidden="true" />
-          首頁「留言白板」可選擇<strong>公開</strong>或<strong>指定對象</strong>；主管可置頂公告，原作者／指定對象／主管皆可標記「已處理」。
+          首頁「留言白板」可選擇<strong>公開</strong>或<strong>指定對象</strong>（自動標示負責縣市）；主管可置頂公告，原作者／指定對象／主管皆可標記「已處理」。
+        </p>
+
+        <p className={styles.noteText}>
+          <Users size={16} className={styles.inlineIcon} aria-hidden="true" />
+          <strong>人員權限排序與樹狀編組：</strong>
+          管理後台「帳號與區域」及「權限矩陣」依權限由高至低排列（系統管理員 → 管理員 → 董事長 → 編輯人員 → 普查總幹事 → 普查人員），並於各總幹事下方以樹狀縮排呈現帶領的普查人員；總幹事登入後於首頁「我的團隊與個人普查進度」即可一次查看本人與轄下成員進度。
         </p>
 
         <div className={styles.roleTableWrap}>
@@ -377,12 +383,12 @@ export default function GuidePage() {
               </tr>
               <tr>
                 <td><strong className={styles.roleHead}><Users size={14} aria-hidden="true" /> 體驗訪客</strong></td>
-                <td>是（唯讀）</td>
+                <td>僅模擬假資料</td>
                 <td>不可編修</td>
-                <td>僅預覽列印</td>
+                <td>僅預覽模擬資料</td>
                 <td>無</td>
                 <td>無</td>
-                <td>僅見版本號</td>
+                <td>僅見版本號（可由系統管理員開關）</td>
               </tr>
             </tbody>
           </table>

@@ -781,11 +781,19 @@ export function getDemoStaffRoster() {
     managers: [
       {
         id: 'demo-staff-2',
-        displayName: '示範總幹事',
+        displayName: '示範總幹事甲',
         surveyed: 3,
         volunteerCount: 2,
         areas: [
           { city: '台南市', district: null, label: '台南市', source: 'direct' as const },
+        ],
+      },
+      {
+        id: 'demo-staff-4',
+        displayName: '示範總幹事乙',
+        surveyed: 2,
+        volunteerCount: 1,
+        areas: [
           { city: '高雄市', district: null, label: '高雄市', source: 'direct' as const },
         ],
       },
@@ -795,8 +803,8 @@ export function getDemoStaffRoster() {
         id: 'demo-staff-1',
         displayName: '示範普查員甲',
         managerId: 'demo-staff-2',
-        managerName: '示範總幹事',
-        surveyed: 6,
+        managerName: '示範總幹事甲',
+        surveyed: 4,
         areas: [
           { city: '台南市', district: null, label: '台南市', source: 'inherited' as const },
           { city: '嘉義縣', district: null, label: '嘉義縣', source: 'extra' as const },
@@ -806,11 +814,32 @@ export function getDemoStaffRoster() {
         id: 'demo-staff-3',
         displayName: '示範普查員乙',
         managerId: 'demo-staff-2',
-        managerName: '示範總幹事',
-        surveyed: 3,
+        managerName: '示範總幹事甲',
+        surveyed: 2,
         areas: [
           { city: '台南市', district: null, label: '台南市', source: 'inherited' as const },
           { city: '新北市', district: null, label: '新北市', source: 'extra' as const },
+        ],
+      },
+      {
+        id: 'demo-staff-5',
+        displayName: '示範普查員丙',
+        managerId: 'demo-staff-4',
+        managerName: '示範總幹事乙',
+        surveyed: 1,
+        areas: [
+          { city: '高雄市', district: null, label: '高雄市', source: 'inherited' as const },
+          { city: '屏東縣', district: null, label: '屏東縣', source: 'extra' as const },
+        ],
+      },
+      {
+        id: 'demo-staff-6',
+        displayName: '示範普查員丁',
+        managerId: null,
+        managerName: null,
+        surveyed: 0,
+        areas: [
+          { city: '台中市', district: null, label: '台中市', source: 'direct' as const },
         ],
       },
     ],

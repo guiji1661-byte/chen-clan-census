@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v1.14.0';
+export const APP_VERSION = 'v1.14.1';
 
 export interface ChangelogEntry {
   version: string;
@@ -8,6 +8,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.14.1',
+    date: '2027-01-01',
+    title: '完整同步最新功能至體驗帳號與操作說明手冊',
+    items: [
+      '擴充體驗帳號模擬團隊（2 位總幹事樹狀帶領 3 位普查員 ＋ 1 位未指派普查員），完整展示所有樹狀編組、繼承與額外縣市狀態。',
+      '全面清除操作說明手冊（/guide）示意圖中的真實姓名與地址，改為純虛構模擬資料，並補上負責縣市、樹狀編組、總幹事團隊進度與體驗開關說明。',
+    ],
+  },
   {
     version: 'v1.14.0',
     date: '2027-01-01',
