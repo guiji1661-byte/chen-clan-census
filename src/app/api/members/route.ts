@@ -1,24 +1,54 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
 import { withAuth, canEditMember } from '@/lib/auth/middleware';
+import { hasPermission } from '@/lib/auth/permissions';
 import { logAudit } from '@/lib/audit';
 
-// GET /api/members — 列表查詢（所有登入角色皆可檢視全部縣市名單）
+const LEADER_KEYWORDS = [
+  '董事長', '常務董事', '董事', '監事', '理事長', '管理長', '總幹事',
+  '管理人', '里長', '主任委員', '主委', '議員', '縣長', '宗親會', '基金會', '祭祀公業',
+];
+
+function buildSpecialWhere(special: string, dupKeys?: Set<string>) {
+  switch (special) {
+    case 'leaders':
+      return {
+        OR: LEADER_KEYWORDS.flatMap((kw) => [
+          { name: { contains: kw } },
+          { fullAddress: { contains: kw } },
+        ]),
+      };
+    case 'hasContact':
+      return { contactName: { not: null } };
+    case 'hasAltAddr':
+      return { altAddress: { not: null } };
+    case 'multiAddr':
+    case 'duplicates':
+      return dupKeys ? undefined : undefined;
+    default:
+      return undefined;
+  }
+}
+
+// GET /api/members — 列表查詢（支援特別篩選與郵遞/里村路線排序）
 export const GET = withAuth(async (request: NextRequest, session) => {
   try {
     const { searchParams } = new URL(request.url);
     const search = searchParams.get('search') || '';
     const city = searchParams.get('city') || '';
     const district = searchParams.get('district') || '';
+    const village = searchParams.get('village') || '';
     const status = searchParams.get('status') || '';
+    const special = searchParams.get('special') || '';
+    const sort = searchParams.get('sort') || 'default';
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
-    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '20', 10)));
+    const limit = Math.min(2000, Math.max(1, parseInt(searchParams.get('limit') || '20', 10)));
     const skip = (page - 1) * limit;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const where: Record<string, any> = {};
 
-    // 搜尋條件
     if (search) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' } },
@@ -34,28 +64,67 @@ export const GET = withAuth(async (request: NextRequest, session) => {
       ];
     }
 
-    if (city) {
-      where.city = city;
-    }
-
-    if (district) {
-      where.district = district;
-    }
-
+    if (city) where.city = city;
+    if (district) where.district = district;
+    if (village) where.village = village;
     if (status) {
-      where.surveyStatus = status;
+      if (status === 'VALID_MAILING') {
+        where.surveyStatus = { notIn: ['NOT_FOUND', 'DECEASED'] };
+      } else {
+        where.surveyStatus = status;
+      }
     }
+
+    // Special DB-level filters
+    if (special === 'leaders' || special === 'hasContact' || special === 'hasAltAddr') {
+      const cond = buildSpecialWhere(special);
+      if (cond) {
+        where.AND = [...(where.AND || []), cond];
+      }
+    }
+
+    // Special regex/group filters (evaluated over filtered IDs)
+    if (special === 'multiAddr' || special === 'duplicates') {
+      const candidates = await prisma.member.findMany({
+        where,
+        select: { id: true, city: true, name: true, fullAddress: true },
+      });
+
+      let matchingIds: string[] = [];
+      if (special === 'multiAddr') {
+        const multiRe = /(號|樓|室).*(縣|市).*(區|鎮|鄉|市)/;
+        matchingIds = candidates
+          .filter((c) => multiRe.test(c.fullAddress) || c.fullAddress.split('號').length >= 3)
+          .map((c) => c.id);
+      } else {
+        const keyCounts = new Map<string, number>();
+        for (const c of candidates) {
+          const k = `${c.city}||${c.name}||${c.fullAddress}`;
+          keyCounts.set(k, (keyCounts.get(k) || 0) + 1);
+        }
+        matchingIds = candidates
+          .filter((c) => (keyCounts.get(`${c.city}||${c.name}||${c.fullAddress}`) || 0) > 1)
+          .map((c) => c.id);
+      }
+
+      where.id = { in: matchingIds };
+    }
+
+    const orderBy =
+      sort === 'postal'
+        ? [{ postalCode: 'asc' as const }, { city: 'asc' as const }, { district: 'asc' as const }, { village: 'asc' as const }, { address: 'asc' as const }]
+        : sort === 'route'
+          ? [{ city: 'asc' as const }, { district: 'asc' as const }, { village: 'asc' as const }, { address: 'asc' as const }]
+          : [{ city: 'asc' as const }, { district: 'asc' as const }, { serialNumber: 'asc' as const }];
 
     const [rows, total] = await Promise.all([
       prisma.member.findMany({
         where,
         skip,
         take: limit,
-        orderBy: [{ city: 'asc' }, { district: 'asc' }, { serialNumber: 'asc' }],
+        orderBy,
         include: {
-          surveyedBy: {
-            select: { id: true, displayName: true },
-          },
+          surveyedBy: { select: { id: true, displayName: true } },
         },
       }),
       prisma.member.count({ where }),
@@ -75,9 +144,13 @@ export const GET = withAuth(async (request: NextRequest, session) => {
   }
 });
 
-// POST /api/members — 新增宗親（僅限可編修的縣市）
+// POST /api/members — 新增宗親
 export const POST = withAuth(async (request: NextRequest, session) => {
   try {
+    if (!hasPermission(session.user, 'createMembers')) {
+      return NextResponse.json({ error: '您目前沒有新增宗親的權限' }, { status: 403 });
+    }
+
     const body = await request.json();
     const {
       name, city, district, village, address, postalCode, phone,
@@ -85,7 +158,6 @@ export const POST = withAuth(async (request: NextRequest, session) => {
       contactName, contactRelation, contactPhone, note, serialNumber, surveyStatus,
     } = body;
 
-    // 必填驗證
     if (!name || !city || !address) {
       return NextResponse.json(
         { error: '姓名、縣市、地址為必填欄位' },
@@ -110,10 +182,11 @@ export const POST = withAuth(async (request: NextRequest, session) => {
         ? (surveyStatus as SurveyStatusValue)
         : 'PENDING';
 
-    // 組合完整地址
     const fullAddress = [postalCode, trimmedCity, trimmedDistrict, village, address]
       .filter(Boolean)
       .join('');
+
+    const reportCode = crypto.randomBytes(4).toString('hex');
 
     const member = await prisma.member.create({
       data: {
@@ -133,6 +206,7 @@ export const POST = withAuth(async (request: NextRequest, session) => {
         note: note?.trim() || null,
         serialNumber: serialNumber ? parseInt(serialNumber, 10) : null,
         surveyStatus: resolvedStatus,
+        reportCode,
       },
     });
 

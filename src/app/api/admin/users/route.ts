@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
 import { withManager } from '@/lib/auth/middleware';
+import {
+  ALL_PERMISSION_KEYS,
+  getEffectivePermissions,
+  sanitizePermissionOverrides,
+} from '@/lib/auth/permissions';
 import { hashPassword } from '@/lib/auth/password';
 import { logAudit } from '@/lib/audit';
 
@@ -24,13 +29,33 @@ function dedupeAssignments(assignments: unknown): { city: string; district: stri
   return result;
 }
 
+// 總幹事只能設定自己擁有的權限，且不可將 manageVolunteers / deleteMembers 授予普查人員
+function clampPermissionsForManager(
+  rawPermissions: unknown,
+  caller: { role: string; permissions?: unknown }
+) {
+  const overrides = sanitizePermissionOverrides(rawPermissions);
+  if (!overrides) return undefined;
+  const callerEffective = getEffectivePermissions(caller);
+  const clamped: Record<string, boolean> = {};
+  for (const key of ALL_PERMISSION_KEYS) {
+    if (overrides[key] === undefined) continue;
+    if (key === 'manageVolunteers' || key === 'deleteMembers') {
+      clamped[key] = false;
+    } else if (overrides[key] === true && !callerEffective[key]) {
+      clamped[key] = false;
+    } else {
+      clamped[key] = Boolean(overrides[key]);
+    }
+  }
+  return clamped;
+}
+
 // GET /api/admin/users — 取得使用者清單
-// ADMIN: 全部使用者（含普查總幹事清單供下拉選擇）
-// MANAGER（普查總幹事）: 僅能檢視自己管理的普查人員
 export const GET = withManager(async (_request, session) => {
   const isManager = session.user.role === 'MANAGER';
 
-  const users = await prisma.user.findMany({
+  const rows = await prisma.user.findMany({
     where: isManager
       ? { role: 'VOLUNTEER', managerId: session.user.id }
       : undefined,
@@ -41,16 +66,13 @@ export const GET = withManager(async (_request, session) => {
       role: true,
       status: true,
       managerId: true,
+      permissions: true,
       manager: {
         select: {
           id: true,
           displayName: true,
           assignments: {
-            select: {
-              id: true,
-              city: true,
-              district: true,
-            },
+            select: { id: true, city: true, district: true },
           },
         },
       },
@@ -60,17 +82,17 @@ export const GET = withManager(async (_request, session) => {
       lastLoginAt: true,
       createdAt: true,
       assignments: {
-        select: {
-          id: true,
-          city: true,
-          district: true,
-        },
+        select: { id: true, city: true, district: true },
       },
     },
     orderBy: [{ role: 'asc' }, { createdAt: 'desc' }],
   });
 
-  // 同時回傳普查總幹事清單（供 ADMIN 在表單中指定所屬總幹事）
+  const users = rows.map((u) => ({
+    ...u,
+    effectivePermissions: getEffectivePermissions(u),
+  }));
+
   const managers = isManager
     ? [
         {
@@ -89,11 +111,7 @@ export const GET = withManager(async (_request, session) => {
           id: true,
           displayName: true,
           assignments: {
-            select: {
-              id: true,
-              city: true,
-              district: true,
-            },
+            select: { id: true, city: true, district: true },
           },
         },
         orderBy: { displayName: 'asc' },
@@ -107,9 +125,8 @@ export const POST = withManager(async (request: NextRequest, session) => {
   try {
     const isManagerCaller = session.user.role === 'MANAGER';
     const body = await request.json();
-    const { username, password, displayName, role, managerId, assignments } = body;
+    const { username, password, displayName, role, managerId, assignments, permissions } = body;
 
-    // 驗證必填欄位
     if (!username || !password || !displayName) {
       return NextResponse.json(
         { error: '帳號、密碼和顯示名稱為必填' },
@@ -132,14 +149,12 @@ export const POST = withManager(async (request: NextRequest, session) => {
       );
     }
 
-    // 角色決定：普查總幹事僅能建立自己轄下的普查人員
     const validRoles = ['ADMIN', 'CHAIRMAN', 'EDITOR', 'MANAGER', 'VOLUNTEER'];
     const targetRole = isManagerCaller ? 'VOLUNTEER' : (role || 'VOLUNTEER');
     if (!validRoles.includes(targetRole)) {
       return NextResponse.json({ error: '無效的角色' }, { status: 400 });
     }
 
-    // 決定所屬普查總幹事
     let resolvedManagerId: string | null = null;
     if (targetRole === 'VOLUNTEER') {
       if (isManagerCaller) {
@@ -159,7 +174,6 @@ export const POST = withManager(async (request: NextRequest, session) => {
       }
     }
 
-    // 檢查帳號是否已存在
     const existing = await prisma.user.findUnique({
       where: { username: normalizedUsername },
     });
@@ -168,8 +182,10 @@ export const POST = withManager(async (request: NextRequest, session) => {
     }
 
     const cleanAssignments = dedupeAssignments(assignments);
+    const resolvedPermissions = isManagerCaller
+      ? clampPermissionsForManager(permissions, session.user)
+      : sanitizePermissionOverrides(permissions) || undefined;
 
-    // 建立使用者
     const passwordHash = await hashPassword(String(password));
     const user = await prisma.user.create({
       data: {
@@ -178,6 +194,7 @@ export const POST = withManager(async (request: NextRequest, session) => {
         displayName: String(displayName).trim(),
         role: targetRole,
         managerId: resolvedManagerId,
+        permissions: resolvedPermissions,
         mustChangePassword: true,
         assignments: cleanAssignments.length > 0
           ? { create: cleanAssignments }
@@ -189,9 +206,7 @@ export const POST = withManager(async (request: NextRequest, session) => {
           select: {
             id: true,
             displayName: true,
-            assignments: {
-              select: { id: true, city: true, district: true },
-            },
+            assignments: { select: { id: true, city: true, district: true } },
           },
         },
       },
@@ -218,6 +233,8 @@ export const POST = withManager(async (request: NextRequest, session) => {
         role: user.role,
         status: user.status,
         managerId: user.managerId,
+        permissions: user.permissions,
+        effectivePermissions: getEffectivePermissions(user),
         manager: user.manager,
         assignments: user.assignments,
       },

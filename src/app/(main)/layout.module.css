@@ -23,3 +23,10 @@
     padding-bottom: calc(84px + var(--spacing-md) + env(safe-area-inset-bottom));
   }
 }
+
+@media print {
+  .mainContent {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+}

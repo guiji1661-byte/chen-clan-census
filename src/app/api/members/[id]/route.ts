@@ -114,8 +114,8 @@ export const PATCH = withAuth(async (request: NextRequest, session) => {
 // DELETE /api/members/[id] — 刪除宗親
 export const DELETE = withAuth(async (request: NextRequest, session) => {
   try {
-    if (!hasDeleteAccess(session.user.role)) {
-      return NextResponse.json({ error: '權限不足' }, { status: 403 });
+    if (!hasDeleteAccess(session.user.role, session.user.permissions)) {
+      return NextResponse.json({ error: '您目前沒有刪除宗親的權限' }, { status: 403 });
     }
 
     const url = new URL(request.url);
@@ -124,6 +124,10 @@ export const DELETE = withAuth(async (request: NextRequest, session) => {
     const member = await prisma.member.findUnique({ where: { id } });
     if (!member) {
       return NextResponse.json({ error: '找不到此宗親' }, { status: 404 });
+    }
+
+    if (!canEditMember(session.user, member)) {
+      return NextResponse.json({ error: '您僅能刪除所負責縣市內的名單' }, { status: 403 });
     }
 
     const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';

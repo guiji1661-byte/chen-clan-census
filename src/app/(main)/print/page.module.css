@@ -1,0 +1,351 @@
+.page {
+  animation: fadeIn 0.3s ease;
+}
+
+.controlsBar {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  min-height: 44px;
+  padding: 4px var(--spacing-sm);
+  border-radius: var(--radius-md);
+}
+
+.backLink:hover {
+  background: var(--color-surface-hover);
+}
+
+.modeSwitch {
+  display: flex;
+  gap: var(--spacing-xs);
+  flex-wrap: wrap;
+}
+
+.modeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-weight: 600;
+  font-size: calc(var(--font-size-base) * 0.85);
+  cursor: pointer;
+}
+
+.modeBtnActive {
+  composes: modeBtn;
+  background: var(--color-primary-light);
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+}
+
+.printBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px var(--spacing-lg);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.printBtn:hover {
+  background: var(--color-primary-hover);
+}
+
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.select,
+.input {
+  min-height: 44px;
+  padding: 6px var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: calc(var(--font-size-base) * 0.85);
+}
+
+.checkRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-md);
+  font-size: calc(var(--font-size-base) * 0.85);
+}
+
+.checkLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.checkLabel input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primary);
+}
+
+.countInfo {
+  margin-left: auto;
+  color: var(--color-text-secondary);
+}
+
+.warnHint {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  border-radius: var(--radius-md);
+  font-size: calc(var(--font-size-base) * 0.8);
+  font-weight: 600;
+}
+
+.loadingMsg {
+  text-align: center;
+  padding: var(--spacing-2xl);
+  color: var(--color-text-muted);
+}
+
+/* ── Label Grids ──────────────────────────────────────── */
+.labelGrid2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.labelGrid3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 700px) {
+  .labelGrid2,
+  .labelGrid3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.labelCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px dashed #999;
+  border-radius: 6px;
+  background: #fff;
+  color: #111;
+  padding: 12px 14px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.labelText {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.labelPostal {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin-bottom: 2px;
+}
+
+.labelSerial {
+  font-size: 11px;
+  font-weight: 500;
+  color: #555;
+  letter-spacing: 0;
+}
+
+.labelAddr {
+  font-size: 13px;
+  color: #222;
+}
+
+.labelRecipient {
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.labelContact {
+  font-size: 11px;
+  color: #444;
+  margin-top: 2px;
+}
+
+.labelQr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.labelQr img {
+  width: 68px;
+  height: 68px;
+  display: block;
+}
+
+.labelQr span {
+  font-size: 9px;
+  color: #444;
+  margin-top: 2px;
+}
+
+/* ── Route Sheet ──────────────────────────────────────── */
+.routeSheet {
+  background: #fff;
+  color: #111;
+  padding: var(--spacing-md);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-light);
+}
+
+.routeHeader {
+  margin-bottom: var(--spacing-sm);
+}
+
+.routeHeader h2 {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.routeHeader p {
+  font-size: 12px;
+  color: #555;
+}
+
+.routeTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.routeTable th,
+.routeTable td {
+  border: 1px solid #333;
+  padding: 6px 8px;
+  vertical-align: top;
+  text-align: left;
+}
+
+.routeTable th {
+  background: #f0f0f0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.routeTable tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.colNum {
+  width: 36px;
+  text-align: center !important;
+}
+
+.colPostal {
+  width: 48px;
+  white-space: nowrap;
+}
+
+.colArea {
+  width: 80px;
+  white-space: pre-line;
+}
+
+.colName {
+  width: 110px;
+}
+
+.colAddr {
+  min-width: 180px;
+}
+
+.colPhone {
+  width: 120px;
+}
+
+.colCheck {
+  width: 110px;
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+.subText {
+  font-size: 10px;
+  color: #555;
+  margin-top: 2px;
+}
+
+/* ── Print Styles ─────────────────────────────────────── */
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+
+  .controlsBar {
+    display: none !important;
+  }
+
+  .routeSheet {
+    border: none;
+    padding: 0;
+  }
+
+  .labelGrid2 {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .labelGrid3 {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

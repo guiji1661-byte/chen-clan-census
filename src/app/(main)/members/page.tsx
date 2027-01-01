@@ -3,9 +3,10 @@
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Download, Upload, Lock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Upload, Printer, Lock } from 'lucide-react';
 import { InlineEditTable, InlineMember } from '@/components/inline-edit-table';
 import { ImportExcelModal } from '@/components/import-excel-modal';
+import type { PermissionMap } from '@/lib/auth/permissions';
 import styles from './page.module.css';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -29,6 +30,21 @@ const STATUS_OPTIONS = [
   { value: 'MOVED', label: '已遷移' },
   { value: 'DECEASED', label: '已故' },
   { value: 'NEW', label: '新增' },
+];
+
+const SPECIAL_OPTIONS = [
+  { value: '', label: '全部名單' },
+  { value: 'leaders', label: '核心幹部 / 窗口' },
+  { value: 'multiAddr', label: '疑似雙地址' },
+  { value: 'duplicates', label: '完全重複筆數' },
+  { value: 'hasContact', label: '已有二代聯絡人' },
+  { value: 'hasAltAddr', label: '已有備用地址' },
+];
+
+const LIST_SORT_OPTIONS = [
+  { value: 'default', label: '預設排序' },
+  { value: 'route', label: '同里門牌路線' },
+  { value: 'postal', label: '郵遞區號順序' },
 ];
 
 interface Member {
@@ -67,14 +83,15 @@ interface CityInfo {
 type CitySortMode = 'count' | 'northToSouth' | 'southToNorth';
 
 const SORT_LABELS: Record<CitySortMode, string> = {
-  count: '📊 依筆數',
-  northToSouth: '🧭 由北到南',
-  southToNorth: '🧭 由南到北',
+  count: '依筆數',
+  northToSouth: '由北到南',
+  southToNorth: '由南到北',
 };
 
 interface UserInfo {
   role: string;
   hasGlobalEdit?: boolean;
+  permissions?: PermissionMap;
 }
 
 function useMediaQuery(query: string): boolean {
@@ -101,6 +118,8 @@ function MembersPageContent() {
   const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [city, setCity] = useState(searchParams.get('city') || '');
   const [status, setStatus] = useState(searchParams.get('status') || '');
+  const [special, setSpecial] = useState(searchParams.get('special') || '');
+  const [listSort, setListSort] = useState(searchParams.get('sort') || 'default');
   const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
   const [data, setData] = useState<ApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -132,6 +151,9 @@ function MembersPageContent() {
 
   const isEditor = userInfo?.role === 'EDITOR';
   const isRestrictedRole = userInfo?.role === 'MANAGER' || userInfo?.role === 'VOLUNTEER';
+  const canExport = userInfo?.permissions?.exportExcel ?? false;
+  const canImport = userInfo?.permissions?.importExcel ?? false;
+  const canPrint = userInfo?.permissions?.printMailing ?? false;
   const pageLimit = isEditor ? 50 : 20;
 
   const fetchMembers = useCallback(async () => {
@@ -141,6 +163,8 @@ function MembersPageContent() {
       if (debouncedSearch) params.set('search', debouncedSearch);
       if (city) params.set('city', city);
       if (status) params.set('status', status);
+      if (special) params.set('special', special);
+      if (listSort && listSort !== 'default') params.set('sort', listSort);
       params.set('page', String(page));
       params.set('limit', String(pageLimit));
 
@@ -154,7 +178,7 @@ function MembersPageContent() {
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch, city, status, page, pageLimit]);
+  }, [debouncedSearch, city, status, special, listSort, page, pageLimit]);
 
   const fetchCities = useCallback(() => {
     fetch('/api/members/cities')
@@ -195,6 +219,11 @@ function MembersPageContent() {
   if (status) exportParams.set('status', status);
   const exportUrl = `/api/members/export${exportParams.toString() ? `?${exportParams.toString()}` : ''}`;
 
+  const printParams = new URLSearchParams();
+  if (city) printParams.set('city', city);
+  if (status) printParams.set('status', status);
+  const printHref = `/print${printParams.toString() ? `?${printParams.toString()}` : ''}`;
+
   const members = data?.members || [];
   const totalPages = data?.totalPages || 1;
   const total = data?.total || 0;
@@ -205,16 +234,29 @@ function MembersPageContent() {
       <div className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>宗親名單</h1>
         <div className={styles.headerActions}>
-          <a href={exportUrl} className={styles.toolBtn}>
-            <Download size={16} aria-hidden="true" /> 匯出 Excel
-          </a>
-          <button
-            type="button"
-            className={styles.toolBtnPrimary}
-            onClick={() => setImportOpen(true)}
-          >
-            <Upload size={16} aria-hidden="true" /> 匯入 Excel
-          </button>
+          {canPrint && (
+            <Link href={printHref} className={styles.toolBtn}>
+              <Printer size={16} aria-hidden="true" /> 列印 / 標籤
+            </Link>
+          )}
+          {canExport && (
+            <button
+              type="button"
+              className={styles.toolBtn}
+              onClick={() => window.location.assign(exportUrl)}
+            >
+              <Download size={16} aria-hidden="true" /> 匯出 Excel
+            </button>
+          )}
+          {canImport && (
+            <button
+              type="button"
+              className={styles.toolBtnPrimary}
+              onClick={() => setImportOpen(true)}
+            >
+              <Upload size={16} aria-hidden="true" /> 匯入 Excel
+            </button>
+          )}
         </div>
       </div>
 
@@ -256,6 +298,26 @@ function MembersPageContent() {
           onChange={(e) => { setStatus(e.target.value); setPage(1); }}
         >
           {STATUS_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+        <select
+          className={styles.filterSelect}
+          aria-label="聚落與品質篩選"
+          value={special}
+          onChange={(e) => { setSpecial(e.target.value); setPage(1); }}
+        >
+          {SPECIAL_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+        <select
+          className={styles.filterSelect}
+          aria-label="名單排序方式"
+          value={listSort}
+          onChange={(e) => { setListSort(e.target.value); setPage(1); }}
+        >
+          {LIST_SORT_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>{opt.label}</option>
           ))}
         </select>

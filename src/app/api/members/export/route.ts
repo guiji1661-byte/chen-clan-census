@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
 import { prisma } from '@/lib/db/client';
 import { withAuth } from '@/lib/auth/middleware';
+import { hasPermission } from '@/lib/auth/permissions';
 import { logAudit } from '@/lib/audit';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -31,6 +32,10 @@ export const GET = withAuth(async (request: NextRequest, session) => {
   try {
     const { searchParams } = new URL(request.url);
     const isTemplate = searchParams.get('template') === '1';
+
+    if (!isTemplate && !hasPermission(session.user, 'exportExcel')) {
+      return NextResponse.json({ error: '您目前沒有匯出 Excel 的權限' }, { status: 403 });
+    }
 
     const workbook = new ExcelJS.Workbook();
     workbook.creator = '宗親普查系統';

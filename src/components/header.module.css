@@ -121,3 +121,9 @@
     gap: var(--spacing-sm);
   }
 }
+
+@media print {
+  .header {
+    display: none !important;
+  }
+}

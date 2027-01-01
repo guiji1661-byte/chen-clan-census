@@ -2,6 +2,12 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { X } from 'lucide-react';
+import {
+  PERMISSION_DEFINITIONS,
+  ROLE_DEFAULT_PERMISSIONS,
+  PermissionKey,
+  PermissionMap,
+} from '@/lib/auth/permissions';
 import styles from './user-form-modal.module.css';
 
 const CITIES = [
@@ -32,6 +38,8 @@ export interface UserFormData {
   role: string;
   status: string;
   managerId?: string | null;
+  permissions?: Partial<PermissionMap> | null;
+  effectivePermissions?: PermissionMap;
   manager?: ManagerOption | null;
   assignments: { city: string; district: string | null }[];
 }
@@ -41,6 +49,7 @@ interface UserFormModalProps {
   managers: ManagerOption[];
   currentUserRole: string;
   currentUserId: string;
+  callerPermissions?: PermissionMap;
   onClose: () => void;
   onSave: () => void;
 }
@@ -50,6 +59,7 @@ export function UserFormModal({
   managers,
   currentUserRole,
   currentUserId,
+  callerPermissions,
   onClose,
   onSave,
 }: UserFormModalProps) {
@@ -68,7 +78,12 @@ export function UserFormModal({
       : (user?.managerId || '')
   );
 
-  // Selected whole-city checkboxes (for MANAGER: editable cities; for VOLUNTEER: extra cities)
+  const [perms, setPerms] = useState<PermissionMap>(() => {
+    if (user?.effectivePermissions) return { ...user.effectivePermissions };
+    const initialRole = isManagerCaller ? 'VOLUNTEER' : (user?.role || 'VOLUNTEER');
+    return { ...(ROLE_DEFAULT_PERMISSIONS[initialRole] || ROLE_DEFAULT_PERMISSIONS.VOLUNTEER) };
+  });
+
   const [selectedCities, setSelectedCities] = useState<string[]>(() => {
     const initial = user?.assignments
       .filter((a) => !a.district)
@@ -76,7 +91,6 @@ export function UserFormModal({
     return [...new Set(initial)];
   });
 
-  // Preserve any legacy district-level assignments
   const [districtAssignments, setDistrictAssignments] = useState<
     { city: string; district: string }[]
   >(() =>
@@ -88,7 +102,6 @@ export function UserFormModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  // Close on Escape
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -117,6 +130,29 @@ export function UserFormModal({
   }, [selectedManager]);
 
   const showCityCheckboxes = role === 'MANAGER' || role === 'VOLUNTEER';
+
+  const handleRoleChange = (nextRole: string) => {
+    setRole(nextRole);
+    setPerms({ ...(ROLE_DEFAULT_PERMISSIONS[nextRole] || ROLE_DEFAULT_PERMISSIONS.VOLUNTEER) });
+  };
+
+  const isPermLocked = (key: PermissionKey) => {
+    if (role === 'ADMIN') return true;
+    if (isManagerCaller) {
+      if (key === 'manageVolunteers' || key === 'deleteMembers') return true;
+      if (callerPermissions && !callerPermissions[key]) return true;
+    }
+    return false;
+  };
+
+  const togglePerm = (key: PermissionKey) => {
+    if (isPermLocked(key)) return;
+    setPerms((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const resetPermsToRoleDefault = () => {
+    setPerms({ ...(ROLE_DEFAULT_PERMISSIONS[role] || ROLE_DEFAULT_PERMISSIONS.VOLUNTEER) });
+  };
 
   const toggleCity = (city: string) => {
     if (role === 'VOLUNTEER' && inheritedWholeCities.has(city)) return;
@@ -156,7 +192,6 @@ export function UserFormModal({
       return;
     }
 
-    // For VOLUNTEER, store only extra cities (not already whole-city inherited)
     const extraCities =
       role === 'VOLUNTEER'
         ? selectedCities.filter((c) => !inheritedWholeCities.has(c))
@@ -177,6 +212,7 @@ export function UserFormModal({
             displayName: displayName.trim(),
             ...(isManagerCaller ? {} : { role, managerId: role === 'VOLUNTEER' ? (managerId || null) : null }),
             assignments: payloadAssignments,
+            permissions: role === 'ADMIN' ? null : perms,
           }
         : {
             username: username.trim(),
@@ -185,6 +221,7 @@ export function UserFormModal({
             role: isManagerCaller ? 'VOLUNTEER' : role,
             managerId: role === 'VOLUNTEER' ? (isManagerCaller ? currentUserId : (managerId || null)) : null,
             assignments: payloadAssignments,
+            permissions: role === 'ADMIN' ? undefined : perms,
           };
 
       const res = await fetch(
@@ -275,7 +312,7 @@ export function UserFormModal({
                 <select
                   className={styles.fieldSelect}
                   value={role}
-                  onChange={(e) => setRole(e.target.value)}
+                  onChange={(e) => handleRoleChange(e.target.value)}
                 >
                   {ROLES.map((r) => (
                     <option key={r.value} value={r.value}>{r.label}</option>
@@ -284,7 +321,6 @@ export function UserFormModal({
               </div>
             )}
 
-            {/* 所屬普查總幹事 */}
             {role === 'VOLUNTEER' && (
               <div className={styles.field}>
                 <label className={styles.fieldLabel}>所屬普查總幹事</label>
@@ -313,7 +349,6 @@ export function UserFormModal({
             )}
           </div>
 
-          {/* 繼承的縣市提示 */}
           {role === 'VOLUNTEER' && selectedManager && (
             <div className={styles.inheritedBox}>
               <div className={styles.inheritedTitle}>
@@ -333,7 +368,6 @@ export function UserFormModal({
             </div>
           )}
 
-          {/* 勾選可編修縣市 */}
           {showCityCheckboxes && (
             <div className={styles.areaSection}>
               <div className={styles.areaHeader}>
@@ -404,6 +438,55 @@ export function UserFormModal({
               )}
             </div>
           )}
+
+          {/* 矩陣權限勾選 */}
+          <div className={styles.areaSection}>
+            <div className={styles.areaHeader}>
+              <div className={styles.areaSectionTitle}>功能權限設定</div>
+              {role !== 'ADMIN' && (
+                <button type="button" className={styles.quickBtn} onClick={resetPermsToRoleDefault}>
+                  重設為角色預設
+                </button>
+              )}
+            </div>
+            <p className={styles.helperText}>
+              {role === 'ADMIN'
+                ? '系統管理員預設擁有全部權限，無法關閉。'
+                : isManagerCaller
+                  ? '您可依需要勾選授予普查人員的操作權限（無法超過您自身的權限）。'
+                  : '可針對此帳號微調個別功能權限，未異動項目依角色預設值。'}
+            </p>
+            <div className={styles.permGrid}>
+              {PERMISSION_DEFINITIONS.map((def) => {
+                const locked = isPermLocked(def.key);
+                const checked = role === 'ADMIN' ? true : perms[def.key];
+                return (
+                  <label
+                    key={def.key}
+                    className={
+                      locked
+                        ? styles.permCheckLocked
+                        : checked
+                          ? styles.permCheckActive
+                          : styles.permCheck
+                    }
+                    title={def.description}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={locked}
+                      onChange={() => togglePerm(def.key)}
+                    />
+                    <span className={styles.permText}>
+                      <strong>{def.label}</strong>
+                      <small>{def.description}</small>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
 
           {error && <p className={styles.errorMsg} role="alert">{error}</p>}
         </div>

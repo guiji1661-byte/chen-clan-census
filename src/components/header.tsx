@@ -15,11 +15,20 @@ interface HeaderProps {
   user: {
     displayName: string;
     role: string;
+    permissions?: {
+      createMembers?: boolean;
+      reviewSubmissions?: boolean;
+      manageVolunteers?: boolean;
+    };
   };
 }
 
 export function Header({ user }: HeaderProps) {
-  const canManageUsers = user.role === 'ADMIN' || user.role === 'MANAGER';
+  const canCreate = user.permissions?.createMembers ?? true;
+  const canReview = user.permissions?.reviewSubmissions ?? false;
+  const canManageUsers =
+    user.role === 'ADMIN' ||
+    (user.role === 'MANAGER' && (user.permissions?.manageVolunteers ?? true));
 
   return (
     <header className={styles.header}>
@@ -29,11 +38,15 @@ export function Header({ user }: HeaderProps) {
       </div>
 
       <div className={styles.right}>
-        {/* Desktop navigation links */}
         <nav className={styles.desktopNav} aria-label="主要導覽">
           <Link href="/" className={styles.navLink}>首頁</Link>
           <Link href="/members" className={styles.navLink}>名單</Link>
-          <Link href="/members/new" className={styles.navLink}>新增</Link>
+          {canCreate && (
+            <Link href="/members/new" className={styles.navLink}>新增</Link>
+          )}
+          {canReview && (
+            <Link href="/submissions" className={styles.navLink}>審核</Link>
+          )}
           {canManageUsers && (
             <Link href="/admin" className={styles.navLink}>
               {user.role === 'MANAGER' ? '人員' : '管理'}

@@ -2,44 +2,58 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Users, PlusCircle, Settings } from 'lucide-react';
+import { LayoutDashboard, Users, PlusCircle, ClipboardCheck, Settings } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import styles from './bottom-nav.module.css';
 
 interface BottomNavProps {
   userRole: string;
+  permissions?: {
+    createMembers?: boolean;
+    reviewSubmissions?: boolean;
+    manageVolunteers?: boolean;
+  };
 }
 
 interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  managerOrAdmin?: boolean;
+  requires?: 'create' | 'review' | 'manage';
 }
 
 const NAV_ITEMS: NavItem[] = [
   { href: '/', label: '首頁', icon: LayoutDashboard },
   { href: '/members', label: '名單', icon: Users },
-  { href: '/members/new', label: '新增', icon: PlusCircle },
-  { href: '/admin', label: '管理', icon: Settings, managerOrAdmin: true },
+  { href: '/members/new', label: '新增', icon: PlusCircle, requires: 'create' },
+  { href: '/submissions', label: '審核', icon: ClipboardCheck, requires: 'review' },
+  { href: '/admin', label: '管理', icon: Settings, requires: 'manage' },
 ];
 
-export function BottomNav({ userRole }: BottomNavProps) {
+export function BottomNav({ userRole, permissions }: BottomNavProps) {
   const pathname = usePathname();
-  const canManageUsers = userRole === 'ADMIN' || userRole === 'MANAGER';
+  const canCreate = permissions?.createMembers ?? true;
+  const canReview = permissions?.reviewSubmissions ?? false;
+  const canManageUsers =
+    userRole === 'ADMIN' ||
+    (userRole === 'MANAGER' && (permissions?.manageVolunteers ?? true));
 
   return (
     <nav className={styles.nav} aria-label="底部導覽">
       {NAV_ITEMS.map((item) => {
-        if (item.managerOrAdmin && !canManageUsers) return null;
+        if (item.requires === 'create' && !canCreate) return null;
+        if (item.requires === 'review' && !canReview) return null;
+        if (item.requires === 'manage' && !canManageUsers) return null;
 
         const isActive =
           item.href === '/'
             ? pathname === '/'
-            : pathname.startsWith(item.href);
+            : item.href === '/members'
+              ? pathname === '/members' || (pathname.startsWith('/members/') && !pathname.startsWith('/members/new'))
+              : pathname.startsWith(item.href);
 
         const Icon = item.icon;
-        const label = item.managerOrAdmin && userRole === 'MANAGER' ? '人員' : item.label;
+        const label = item.requires === 'manage' && userRole === 'MANAGER' ? '人員' : item.label;
 
         return (
           <Link

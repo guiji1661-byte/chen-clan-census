@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db/client';
-import { withAdmin, withManager } from '@/lib/auth/middleware';
+import { withManager } from '@/lib/auth/middleware';
+import {
+  ALL_PERMISSION_KEYS,
+  getEffectivePermissions,
+  sanitizePermissionOverrides,
+} from '@/lib/auth/permissions';
 import { logAudit } from '@/lib/audit';
 
 function dedupeAssignments(assignments: unknown): { city: string; district: string | null }[] {
@@ -23,7 +29,28 @@ function dedupeAssignments(assignments: unknown): { city: string; district: stri
   return result;
 }
 
-// GET /api/admin/users/[id] — 取得單一使用者
+function clampPermissionsForManager(
+  rawPermissions: unknown,
+  caller: { role: string; permissions?: unknown }
+) {
+  const overrides = sanitizePermissionOverrides(rawPermissions);
+  if (!overrides) return null;
+  const callerEffective = getEffectivePermissions(caller);
+  const clamped: Record<string, boolean> = {};
+  for (const key of ALL_PERMISSION_KEYS) {
+    if (overrides[key] === undefined) continue;
+    if (key === 'manageVolunteers' || key === 'deleteMembers') {
+      clamped[key] = false;
+    } else if (overrides[key] === true && !callerEffective[key]) {
+      clamped[key] = false;
+    } else {
+      clamped[key] = Boolean(overrides[key]);
+    }
+  }
+  return clamped;
+}
+
+// GET /api/admin/users/[id]
 export const GET = withManager(async (request: NextRequest, session) => {
   const url = new URL(request.url);
   const segments = url.pathname.split('/');
@@ -38,13 +65,12 @@ export const GET = withManager(async (request: NextRequest, session) => {
       role: true,
       status: true,
       managerId: true,
+      permissions: true,
       manager: {
         select: {
           id: true,
           displayName: true,
-          assignments: {
-            select: { id: true, city: true, district: true },
-          },
+          assignments: { select: { id: true, city: true, district: true } },
         },
       },
       fontSize: true,
@@ -52,9 +78,7 @@ export const GET = withManager(async (request: NextRequest, session) => {
       lastLoginAt: true,
       createdAt: true,
       updatedAt: true,
-      assignments: {
-        select: { id: true, city: true, district: true },
-      },
+      assignments: { select: { id: true, city: true, district: true } },
     },
   });
 
@@ -69,10 +93,15 @@ export const GET = withManager(async (request: NextRequest, session) => {
     return NextResponse.json({ error: '權限不足' }, { status: 403 });
   }
 
-  return NextResponse.json({ user });
+  return NextResponse.json({
+    user: {
+      ...user,
+      effectivePermissions: getEffectivePermissions(user),
+    },
+  });
 });
 
-// PATCH /api/admin/users/[id] — 更新使用者
+// PATCH /api/admin/users/[id]
 export const PATCH = withManager(async (request: NextRequest, session) => {
   const url = new URL(request.url);
   const segments = url.pathname.split('/');
@@ -81,14 +110,13 @@ export const PATCH = withManager(async (request: NextRequest, session) => {
 
   try {
     const body = await request.json();
-    const { displayName, role, status, managerId, assignments } = body;
+    const { displayName, role, status, managerId, assignments, permissions } = body;
 
     const existingUser = await prisma.user.findUnique({ where: { id } });
     if (!existingUser) {
       return NextResponse.json({ error: '使用者不存在' }, { status: 404 });
     }
 
-    // 普查總幹事僅能管理自己轄下的普查人員
     if (
       isManagerCaller &&
       (existingUser.role !== 'VOLUNTEER' || existingUser.managerId !== session.user.id)
@@ -96,18 +124,31 @@ export const PATCH = withManager(async (request: NextRequest, session) => {
       return NextResponse.json({ error: '您僅能管理自己負責的普查人員' }, { status: 403 });
     }
 
-    // 防止停用自己
     if (status === 'INACTIVE' && id === session.user.id) {
       return NextResponse.json({ error: '無法停用自己的帳號' }, { status: 400 });
     }
 
-    const updateData: Record<string, unknown> = {};
+    const updateData: Prisma.UserUpdateInput = {};
     if (displayName !== undefined) updateData.displayName = String(displayName).trim();
     if (status !== undefined) {
       if (status !== 'ACTIVE' && status !== 'INACTIVE') {
         return NextResponse.json({ error: '無效的狀態' }, { status: 400 });
       }
       updateData.status = status;
+    }
+
+    if (permissions !== undefined) {
+      if (permissions === null && !isManagerCaller) {
+        updateData.permissions = Prisma.JsonNull;
+      } else {
+        const nextPerms = isManagerCaller
+          ? clampPermissionsForManager(permissions, session.user)
+          : sanitizePermissionOverrides(permissions);
+        if (nextPerms) {
+          const prev = sanitizePermissionOverrides(existingUser.permissions) || {};
+          updateData.permissions = { ...prev, ...nextPerms };
+        }
+      }
     }
 
     if (!isManagerCaller) {
@@ -121,10 +162,10 @@ export const PATCH = withManager(async (request: NextRequest, session) => {
       }
 
       if (nextRole !== 'VOLUNTEER') {
-        updateData.managerId = null;
+        updateData.manager = { disconnect: true };
       } else if (managerId !== undefined) {
         if (!managerId) {
-          updateData.managerId = null;
+          updateData.manager = { disconnect: true };
         } else {
           const mgr = await prisma.user.findUnique({
             where: { id: String(managerId) },
@@ -136,7 +177,7 @@ export const PATCH = withManager(async (request: NextRequest, session) => {
               { status: 400 }
             );
           }
-          updateData.managerId = mgr.id;
+          updateData.manager = { connect: { id: mgr.id } };
         }
       }
     }
@@ -146,7 +187,6 @@ export const PATCH = withManager(async (request: NextRequest, session) => {
       data: updateData,
     });
 
-    // 更新區域分配
     if (assignments !== undefined) {
       const cleanAssignments = dedupeAssignments(assignments);
       await prisma.userAssignment.deleteMany({ where: { userId: id } });
@@ -173,6 +213,7 @@ export const PATCH = withManager(async (request: NextRequest, session) => {
           status,
           managerId: isManagerCaller ? undefined : managerId,
           assignmentsUpdated: assignments !== undefined,
+          permissionsUpdated: permissions !== undefined,
         },
       },
       ip,
@@ -187,30 +228,31 @@ export const PATCH = withManager(async (request: NextRequest, session) => {
         role: true,
         status: true,
         managerId: true,
+        permissions: true,
         manager: {
           select: {
             id: true,
             displayName: true,
-            assignments: {
-              select: { id: true, city: true, district: true },
-            },
+            assignments: { select: { id: true, city: true, district: true } },
           },
         },
-        assignments: {
-          select: { id: true, city: true, district: true },
-        },
+        assignments: { select: { id: true, city: true, district: true } },
       },
     });
 
-    return NextResponse.json({ user: result });
+    return NextResponse.json({
+      user: result
+        ? { ...result, effectivePermissions: getEffectivePermissions(result) }
+        : null,
+    });
   } catch (error) {
     console.error('Update user error:', error);
     return NextResponse.json({ error: '伺服器錯誤' }, { status: 500 });
   }
 });
 
-// DELETE /api/admin/users/[id] — 刪除使用者（僅限管理員）
-export const DELETE = withAdmin(async (request: NextRequest, session) => {
+// DELETE /api/admin/users/[id] — 管理員可刪任何帳號（除自己）；普查總幹事僅可刪轄下普查人員
+export const DELETE = withManager(async (request: NextRequest, session) => {
   const url = new URL(request.url);
   const segments = url.pathname.split('/');
   const id = segments[segments.length - 1];
@@ -224,6 +266,13 @@ export const DELETE = withAdmin(async (request: NextRequest, session) => {
     return NextResponse.json({ error: '使用者不存在' }, { status: 404 });
   }
 
+  if (
+    session.user.role === 'MANAGER' &&
+    (user.role !== 'VOLUNTEER' || user.managerId !== session.user.id)
+  ) {
+    return NextResponse.json({ error: '您僅能刪除自己負責的普查人員' }, { status: 403 });
+  }
+
   await prisma.user.delete({ where: { id } });
 
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
@@ -233,6 +282,7 @@ export const DELETE = withAdmin(async (request: NextRequest, session) => {
     details: {
       targetUserId: id,
       targetUsername: user.username,
+      targetRole: user.role,
     },
     ip,
   });

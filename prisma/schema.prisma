@@ -32,6 +32,12 @@ enum SurveyStatus {
   NEW
 }
 
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 // ─── Users & Auth ───────────────────────────────────────
 
 model User {
@@ -44,16 +50,18 @@ model User {
   fontSize        String     @default("20") @map("font_size")
   mustChangePassword Boolean @default(true) @map("must_change_password")
   managerId       String?    @map("manager_id")
+  permissions     Json?
   lastLoginAt     DateTime?  @map("last_login_at")
   createdAt       DateTime   @default(now()) @map("created_at")
   updatedAt       DateTime   @updatedAt @map("updated_at")
 
-  manager         User?      @relation("ManagerVolunteers", fields: [managerId], references: [id], onDelete: SetNull)
-  volunteers      User[]     @relation("ManagerVolunteers")
-  sessions        Session[]
-  auditEvents     AuditEvent[]  @relation("AuditUser")
-  assignments     UserAssignment[]
-  surveyedMembers Member[]      @relation("SurveyedBy")
+  manager             User?                  @relation("ManagerVolunteers", fields: [managerId], references: [id], onDelete: SetNull)
+  volunteers          User[]                 @relation("ManagerVolunteers")
+  sessions            Session[]
+  auditEvents         AuditEvent[]           @relation("AuditUser")
+  assignments         UserAssignment[]
+  surveyedMembers     Member[]               @relation("SurveyedBy")
+  reviewedSubmissions SelfReportSubmission[] @relation("ReviewedBy")
 
   @@index([managerId])
   @@map("users")
@@ -121,10 +129,14 @@ model Member {
   // 匯入來源
   sourceSheet     String?      @map("source_sheet")
 
+  // 專屬自主回報短碼（QR Code 用）
+  reportCode      String?      @unique @map("report_code")
+
   createdAt       DateTime     @default(now()) @map("created_at")
   updatedAt       DateTime     @updatedAt @map("updated_at")
 
-  surveyedBy      User?        @relation("SurveyedBy", fields: [surveyedById], references: [id], onDelete: SetNull)
+  surveyedBy      User?                  @relation("SurveyedBy", fields: [surveyedById], references: [id], onDelete: SetNull)
+  submissions     SelfReportSubmission[]
 
   @@index([city])
   @@index([district])
@@ -133,6 +145,40 @@ model Member {
   @@index([name])
   @@index([contactName])
   @@map("members")
+}
+
+// ─── Self-Report Submissions (自主回報待審核佇列) ─────────
+
+model SelfReportSubmission {
+  id              String           @id @default(cuid())
+  memberId        String?          @map("member_id")
+  reportCode      String?          @map("report_code")
+  submittedName   String           @map("submitted_name")
+  city            String?
+  district        String?
+  newAddress      String?          @map("new_address")
+  altAddressLabel String?          @map("alt_address_label")
+  altAddress      String?          @map("alt_address")
+  phone           String?
+  contactName     String?          @map("contact_name")
+  contactRelation String?          @map("contact_relation")
+  contactPhone    String?          @map("contact_phone")
+  surveyStatus    SurveyStatus     @default(CONFIRMED) @map("survey_status")
+  note            String?
+
+  status          SubmissionStatus @default(PENDING)
+  reviewedById    String?          @map("reviewed_by_id")
+  reviewedAt      DateTime?        @map("reviewed_at")
+  reviewNote      String?          @map("review_note")
+  createdAt       DateTime         @default(now()) @map("created_at")
+
+  member     Member? @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  reviewedBy User?   @relation("ReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([memberId])
+  @@index([createdAt])
+  @@map("self_report_submissions")
 }
 
 // ─── Audit Log ──────────────────────────────────────────

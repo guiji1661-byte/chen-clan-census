@@ -1,7 +1,9 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
 import { prisma } from '@/lib/db/client';
 import { withAuth, canEditMember } from '@/lib/auth/middleware';
+import { hasPermission } from '@/lib/auth/permissions';
 import { logAudit } from '@/lib/audit';
 
 const SKIP_SHEETS = new Set(['統計總覽', '資料品質報告']);
@@ -66,6 +68,9 @@ interface ParsedRow {
 // POST /api/members/import — 解析或匯入 Excel (.xlsx)
 export const POST = withAuth(async (request: NextRequest, session) => {
   try {
+    if (!hasPermission(session.user, 'importExcel')) {
+      return NextResponse.json({ error: '您目前沒有匯入 Excel 的權限' }, { status: 403 });
+    }
     const formData = await request.formData();
     const file = formData.get('file');
     const mode = String(formData.get('mode') || 'preview');
@@ -319,6 +324,7 @@ export const POST = withAuth(async (request: NextRequest, session) => {
           surveyNote: r.surveyNote,
           surveyStatus: r.surveyStatus,
           sourceSheet: r.sourceSheet,
+          reportCode: crypto.randomBytes(4).toString('hex'),
           version: 1,
         }));
         const created = await prisma.member.createMany({ data: batch });

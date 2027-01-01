@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Phone, MapPin, Save, Trash2, Check, Lock } from 'lucide-react';
+import QRCode from 'qrcode';
+import { ArrowLeft, Phone, MapPin, Save, Trash2, Check, Lock, QrCode, Copy, ExternalLink } from 'lucide-react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import type { PermissionMap } from '@/lib/auth/permissions';
 import styles from './page.module.css';
 
 const SURVEY_STATUSES = [
@@ -41,6 +43,7 @@ interface MemberData {
   contactRelation: string | null;
   contactPhone: string | null;
   note: string | null;
+  reportCode: string | null;
   surveyStatus: string;
   surveyNote: string | null;
   surveyedAt: string | null;
@@ -74,16 +77,23 @@ export default function MemberDetailPage() {
   const [surveyStatus, setSurveyStatus] = useState('');
   const [surveyNote, setSurveyNote] = useState('');
 
+  // QR Code
+  const [qrDataUrl, setQrDataUrl] = useState('');
+  const [reportUrl, setReportUrl] = useState('');
+  const [copiedLink, setCopiedLink] = useState(false);
+
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-  const [userRole, setUserRole] = useState('');
+  const [userPermissions, setUserPermissions] = useState<PermissionMap | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     fetch('/api/me')
       .then((r) => r.json())
-      .then((data: { user: { role: string } }) => setUserRole(data.user?.role || ''))
+      .then((data: { user: { permissions?: PermissionMap } }) => {
+        setUserPermissions(data.user?.permissions || null);
+      })
       .catch(() => {});
   }, []);
 
@@ -117,6 +127,26 @@ export default function MemberDetailPage() {
       })
       .finally(() => setLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    if (!member?.reportCode || typeof window === 'undefined') return;
+    const url = `${window.location.origin}/report?code=${member.reportCode}`;
+    setReportUrl(url);
+    QRCode.toDataURL(url, { width: 220, margin: 1 })
+      .then((dataUrl) => setQrDataUrl(dataUrl))
+      .catch(() => setQrDataUrl(''));
+  }, [member?.reportCode]);
+
+  const handleCopyReportUrl = async () => {
+    if (!reportUrl) return;
+    try {
+      await navigator.clipboard.writeText(reportUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setMessage({ type: 'error', text: '無法自動複製，請手動複製網址' });
+    }
+  };
 
   const handleSave = async () => {
     if (!canEdit) return;
@@ -200,7 +230,7 @@ export default function MemberDetailPage() {
     }
   };
 
-  const canDelete = userRole === 'ADMIN' || userRole === 'EDITOR';
+  const canDelete = Boolean(userPermissions?.deleteMembers) && canEdit;
 
   const handleConfirmDelete = async () => {
     setConfirmDeleteOpen(false);
@@ -459,6 +489,44 @@ export default function MemberDetailPage() {
           )}
         </div>
       </div>
+
+      {/* Self-report QR Code */}
+      {member.reportCode && (
+        <div className={styles.section}>
+          <h2 className={styles.sectionTitle}>
+            <QrCode size={18} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} aria-hidden="true" />
+            專屬自主回報 QR Code
+          </h2>
+          <p className={styles.sectionHint}>
+            寄發通知單、明信片或透過 LINE 傳給此宗親及其家屬，掃碼後即可自行補填電話與二代聯絡人（進入審核區待確認）。
+          </p>
+          <div className={styles.qrCard}>
+            {qrDataUrl && (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={qrDataUrl} alt={`${member.name} 專屬回報 QR Code`} className={styles.qrImage} />
+            )}
+            <div className={styles.qrInfo}>
+              <div className={styles.qrCodeBadge}>回報代碼：{member.reportCode}</div>
+              <div className={styles.qrUrl}>{reportUrl}</div>
+              <div className={styles.qrActions}>
+                <button type="button" className={styles.qrActionBtn} onClick={handleCopyReportUrl}>
+                  <Copy size={16} aria-hidden="true" />
+                  {copiedLink ? '已複製連結' : '複製專屬連結'}
+                </button>
+                <a
+                  href={`/report?code=${member.reportCode}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.qrActionBtn}
+                >
+                  <ExternalLink size={16} aria-hidden="true" />
+                  預覽回報頁
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Survey Section */}
       <div className={styles.section}>

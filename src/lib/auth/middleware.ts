@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionToken, validateSession } from './session';
+import { PermissionKey, hasPermission } from './permissions';
 
 export interface AreaAssignment {
   city: string;
@@ -13,6 +14,7 @@ export interface SessionUserData {
   role: string;
   status: string;
   managerId: string | null;
+  permissions?: unknown;
   assignments: {
     id: string;
     userId: string;
@@ -79,11 +81,24 @@ export function withAdmin(handler: AuthHandler) {
   });
 }
 
-/** 管理員 或 普查總幹事 */
+/** 管理員 或 具 manageVolunteers 權限的普查總幹事 */
 export function withManager(handler: AuthHandler) {
   return withAuth(async (request, session) => {
-    if (session.user.role !== 'ADMIN' && session.user.role !== 'MANAGER') {
+    const allowed =
+      session.user.role === 'ADMIN' ||
+      (session.user.role === 'MANAGER' && hasPermission(session.user, 'manageVolunteers'));
+    if (!allowed) {
       return NextResponse.json({ error: '權限不足' }, { status: 403 });
+    }
+    return handler(request, session);
+  });
+}
+
+/** 需要指定矩陣權限 */
+export function withPermission(key: PermissionKey, handler: AuthHandler) {
+  return withAuth(async (request, session) => {
+    if (!hasPermission(session.user, key)) {
+      return NextResponse.json({ error: '您目前沒有執行此操作的權限' }, { status: 403 });
     }
     return handler(request, session);
   });
@@ -91,7 +106,6 @@ export function withManager(handler: AuthHandler) {
 
 /**
  * 判斷是否有全局檢視權限（可看所有區域資料）
- * 系統內所有登入角色皆可檢視全部縣市名單
  */
 export function hasGlobalView(role: string): boolean {
   return ['ADMIN', 'CHAIRMAN', 'EDITOR', 'MANAGER', 'VOLUNTEER'].includes(role);
@@ -136,16 +150,18 @@ export function getEffectiveEditableAssignments(user: {
 }
 
 /**
- * 判斷使用者是否可編修指定縣市/區域的宗親資料
+ * 判斷使用者是否可編修指定縣市/區域的宗親資料（含矩陣權限檢查）
  */
 export function canEditMember(
   user: {
     role: string;
+    permissions?: unknown;
     assignments: AreaAssignment[];
     manager?: { assignments: AreaAssignment[] } | null;
   },
   member: { city: string; district: string | null }
 ): boolean {
+  if (!hasPermission(user, 'editAssignedMembers')) return false;
   if (hasGlobalEditAccess(user.role)) return true;
 
   const editable = getEffectiveEditableAssignments(user);
@@ -156,26 +172,14 @@ export function canEditMember(
   });
 }
 
-/**
- * 判斷是否有行內編輯權限（批次更新等）
- * 僅 EDITOR
- */
 export function hasInlineEditAccess(role: string): boolean {
   return role === 'EDITOR';
 }
 
-/**
- * 判斷是否有刪除權限
- * ADMIN 和 EDITOR
- */
-export function hasDeleteAccess(role: string): boolean {
-  return role === 'ADMIN' || role === 'EDITOR';
+export function hasDeleteAccess(role: string, permissions?: unknown): boolean {
+  return hasPermission({ role, permissions }, 'deleteMembers');
 }
 
-/**
- * 判斷是否有管理權限（使用者管理、系統設定）
- * ADMIN 或 MANAGER（總幹事僅管理所屬普查人員）
- */
 export function hasAdminAccess(role: string): boolean {
   return role === 'ADMIN';
 }
