@@ -238,6 +238,115 @@
   text-decoration: underline;
 }
 
+/* ── Candidate Duplicate Matches ──────────────────────── */
+.candidateBox {
+  margin-top: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid rgba(154, 91, 0, 0.35);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+}
+
+.candidateHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(var(--font-size-base) * 0.82);
+  font-weight: 700;
+  color: var(--color-warning);
+  margin-bottom: var(--spacing-xs);
+}
+
+.candidateList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.candidateRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+}
+
+.candidateInfo {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.candidateTitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: calc(var(--font-size-base) * 0.9);
+}
+
+.serialPill {
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  font-size: calc(var(--font-size-base) * 0.72);
+  font-weight: 600;
+}
+
+.sameCityBadge {
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-secondary-light);
+  color: var(--color-secondary);
+  font-size: calc(var(--font-size-base) * 0.68);
+  font-weight: 700;
+}
+
+.candidateMeta {
+  font-size: calc(var(--font-size-base) * 0.8);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.mergeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px var(--spacing-md);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: #FFFFFF;
+  font-size: calc(var(--font-size-base) * 0.82);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mergeBtn:hover {
+  background: var(--color-primary-hover);
+}
+
+.mergeBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 639px) {
+  .mergeBtn {
+    width: 100%;
+  }
+}
+
 .cardFooter {
   display: flex;
   align-items: center;

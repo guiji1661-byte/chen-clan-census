@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import QRCode from 'qrcode';
-import { Check, X, QrCode, Copy, ExternalLink, Lock, Printer } from 'lucide-react';
+import { Check, X, QrCode, Copy, ExternalLink, Lock, Printer, GitMerge, AlertTriangle } from 'lucide-react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import styles from './page.module.css';
 
@@ -46,6 +46,23 @@ interface LinkedMember {
   reportCode: string | null;
 }
 
+interface CandidateMember {
+  id: string;
+  serialNumber: number | null;
+  name: string;
+  city: string;
+  district: string | null;
+  village: string | null;
+  fullAddress: string;
+  phone: string | null;
+  contactName: string | null;
+  contactRelation: string | null;
+  contactPhone: string | null;
+  surveyStatus: string;
+  sameCity: boolean;
+  canMerge: boolean;
+}
+
 interface SubmissionItem {
   id: string;
   memberId: string | null;
@@ -68,6 +85,7 @@ interface SubmissionItem {
   createdAt: string;
   canReview: boolean;
   member: LinkedMember | null;
+  candidates?: CandidateMember[];
   reviewedBy: { id: string; displayName: string } | null;
 }
 
@@ -88,6 +106,7 @@ export default function SubmissionsPage() {
   const [pendingAction, setPendingAction] = useState<{
     item: SubmissionItem;
     action: 'APPROVE' | 'REJECT';
+    mergeCandidate?: CandidateMember;
   } | null>(null);
 
   // General event QR code modal
@@ -144,7 +163,7 @@ export default function SubmissionsPage() {
 
   const executeReview = async () => {
     if (!pendingAction) return;
-    const { item, action } = pendingAction;
+    const { item, action, mergeCandidate } = pendingAction;
     setPendingAction(null);
     setBusyId(item.id);
     setNotice(null);
@@ -153,7 +172,10 @@ export default function SubmissionsPage() {
       const res = await fetch(`/api/submissions/${item.id}/review`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify({
+          action,
+          ...(mergeCandidate ? { mergeMemberId: mergeCandidate.id } : {}),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -166,7 +188,9 @@ export default function SubmissionsPage() {
           action === 'APPROVE'
             ? data.mode === 'CREATE_NEW'
               ? `已核准並新增宗親「${item.submittedName}」`
-              : `已核准並更新「${item.member?.name || item.submittedName}」資料`
+              : data.mode === 'MERGE_EXISTING'
+                ? `已合併更新至原名冊「${mergeCandidate?.name || item.submittedName}」`
+                : `已核准並更新「${item.member?.name || item.submittedName}」資料`
             : `已退回「${item.submittedName}」的回報`,
       });
       fetchSubmissions();
@@ -336,6 +360,66 @@ export default function SubmissionsPage() {
                 </div>
               </div>
 
+              {tab === 'PENDING' && !item.member && item.candidates && item.candidates.length > 0 && (
+                <div className={styles.candidateBox}>
+                  <div className={styles.candidateHeader}>
+                    <AlertTriangle size={16} aria-hidden="true" />
+                    <span>
+                      偵測到名冊中有 <strong>{item.candidates.length}</strong> 筆同名／相同聯絡人紀錄，避免重複建檔請核對：
+                    </span>
+                  </div>
+                  <div className={styles.candidateList}>
+                    {item.candidates.map((cand) => (
+                      <div key={cand.id} className={styles.candidateRow}>
+                        <div className={styles.candidateInfo}>
+                          <div className={styles.candidateTitle}>
+                            {cand.serialNumber != null && (
+                              <span className={styles.serialPill}>#{cand.serialNumber}</span>
+                            )}
+                            <strong>{cand.name}</strong>
+                            {cand.sameCity && (
+                              <span className={styles.sameCityBadge}>同縣市</span>
+                            )}
+                            <span className={styles.statusTag}>
+                              {STATUS_LABELS[cand.surveyStatus] || cand.surveyStatus}
+                            </span>
+                          </div>
+                          <div className={styles.candidateMeta}>
+                            {cand.fullAddress}
+                            {cand.phone ? ` · 電話：${cand.phone}` : ''}
+                            {cand.contactName ? ` · 聯絡人：${cand.contactName}` : ''}
+                          </div>
+                          <Link href={`/members/${cand.id}`} className={styles.memberLink}>
+                            查看此筆原資料 →
+                          </Link>
+                        </div>
+                        {cand.canMerge ? (
+                          <button
+                            type="button"
+                            className={styles.mergeBtn}
+                            disabled={busyId === item.id}
+                            onClick={() =>
+                              setPendingAction({
+                                item,
+                                action: 'APPROVE',
+                                mergeCandidate: cand,
+                              })
+                            }
+                          >
+                            <GitMerge size={16} aria-hidden="true" />
+                            合併更新至此筆
+                          </button>
+                        ) : (
+                          <span className={styles.readonlyNote}>
+                            <Lock size={14} aria-hidden="true" /> 非負責區
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {tab === 'PENDING' ? (
                 <div className={styles.cardFooter}>
                   {item.canReview ? (
@@ -347,7 +431,7 @@ export default function SubmissionsPage() {
                         onClick={() => setPendingAction({ item, action: 'APPROVE' })}
                       >
                         <Check size={18} aria-hidden="true" />
-                        {item.member ? '核准並更新名冊' : '核准並新增宗親'}
+                        {item.member ? '核准並更新名冊' : '仍新增為新宗親'}
                       </button>
                       <button
                         type="button"
@@ -371,6 +455,11 @@ export default function SubmissionsPage() {
                     審核人員：{item.reviewedBy?.displayName || '—'}
                     {item.reviewedAt ? ` · ${new Date(item.reviewedAt).toLocaleString('zh-TW')}` : ''}
                   </span>
+                  {item.member && (
+                    <Link href={`/members/${item.member.id}`} className={styles.memberLink}>
+                      查看對應宗親資料 →
+                    </Link>
+                  )}
                 </div>
               )}
             </article>
@@ -413,15 +502,29 @@ export default function SubmissionsPage() {
 
       <ConfirmDialog
         open={!!pendingAction}
-        title={pendingAction?.action === 'APPROVE' ? '確認核准回報？' : '確認退回回報？'}
+        title={
+          pendingAction?.action === 'APPROVE'
+            ? pendingAction.mergeCandidate
+              ? '確認合併更新至原名冊？'
+              : '確認核准回報？'
+            : '確認退回回報？'
+        }
         message={
           pendingAction?.action === 'APPROVE'
-            ? pendingAction.item.member
-              ? `將以宗親回報內容更新「${pendingAction.item.member.name}」的名冊資料，並記錄此次普查審核。`
-              : `將依據回報內容新增「${pendingAction.item.submittedName}」至正式名冊。`
+            ? pendingAction.mergeCandidate
+              ? `將把「${pendingAction.item.submittedName}」回報的有填寫欄位，合併更新至原名冊「${pendingAction.mergeCandidate.name}」（${pendingAction.mergeCandidate.fullAddress}），並不會建立重複資料。`
+              : pendingAction.item.member
+                ? `將以宗親回報內容更新「${pendingAction.item.member.name}」的名冊資料，並記錄此次普查審核。`
+                : `將依據回報內容新增「${pendingAction.item.submittedName}」至正式名冊。`
             : `確定要退回「${pendingAction?.item.submittedName}」的回報資料嗎？`
         }
-        confirmLabel={pendingAction?.action === 'APPROVE' ? '確認核准' : '確認退回'}
+        confirmLabel={
+          pendingAction?.action === 'APPROVE'
+            ? pendingAction.mergeCandidate
+              ? '確認合併更新'
+              : '確認核准'
+            : '確認退回'
+        }
         cancelLabel="取消"
         variant={pendingAction?.action === 'REJECT' ? 'danger' : 'default'}
         onConfirm={executeReview}

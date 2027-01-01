@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v1.8.0';
+export const APP_VERSION = 'v1.9.0';
 
 export interface ChangelogEntry {
   version: string;
@@ -8,6 +8,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.9.0',
+    date: '2027-01-01',
+    title: '未配對自主回報自動比對同名候選與一鍵合併',
+    items: [
+      '審核未配對（掃通用 QR Code）的自主回報時，自動搜尋並提示名冊中同名或相同聯絡人的候選舊紀錄（同縣市優先）。',
+      '新增「合併更新至此筆」按鈕，可直接將電話／聯絡人／備用地址合併回既有宗親資料並保留原連結，避免重複建檔。',
+    ],
+  },
   {
     version: 'v1.8.0',
     date: '2027-01-01',

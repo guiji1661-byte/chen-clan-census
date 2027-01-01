@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db/client';
 import { withPermission, canEditMember, hasGlobalEditAccess } from '@/lib/auth/middleware';
 import { logAudit } from '@/lib/audit';
 
-// POST /api/submissions/[id]/review — 核准或退回自主回報
+// POST /api/submissions/[id]/review — 核准（更新配對／合併指定候選／新增）或退回自主回報
 export const POST = withPermission('reviewSubmissions', async (request: NextRequest, session) => {
   try {
     const segments = new URL(request.url).pathname.split('/');
@@ -12,6 +12,10 @@ export const POST = withPermission('reviewSubmissions', async (request: NextRequ
 
     const body = await request.json().catch(() => ({}));
     const action = String((body as { action?: unknown }).action || '').toUpperCase();
+    const mergeMemberId =
+      typeof (body as { mergeMemberId?: unknown }).mergeMemberId === 'string'
+        ? (body as { mergeMemberId: string }).mergeMemberId.trim() || null
+        : null;
     const reviewNote =
       typeof (body as { reviewNote?: unknown }).reviewNote === 'string'
         ? (body as { reviewNote: string }).reviewNote.trim().slice(0, 500) || null
@@ -35,16 +39,21 @@ export const POST = withPermission('reviewSubmissions', async (request: NextRequ
     }
 
     const isGlobal = hasGlobalEditAccess(session.user.role);
-    if (!isGlobal) {
-      if (submission.member && !canEditMember(session.user, submission.member)) {
-        return NextResponse.json({ error: '您僅能審核所負責縣市內的回報' }, { status: 403 });
-      }
-      if (!submission.member && submission.city && !canEditMember(session.user, { city: submission.city, district: submission.district })) {
-        return NextResponse.json({ error: '您僅能審核所負責縣市內的回報' }, { status: 403 });
-      }
-    }
 
     if (action === 'REJECT') {
+      if (!isGlobal) {
+        if (submission.member && !canEditMember(session.user, submission.member)) {
+          return NextResponse.json({ error: '您僅能審核所負責縣市內的回報' }, { status: 403 });
+        }
+        if (
+          !submission.member &&
+          submission.city &&
+          !canEditMember(session.user, { city: submission.city, district: submission.district })
+        ) {
+          return NextResponse.json({ error: '您僅能審核所負責縣市內的回報' }, { status: 403 });
+        }
+      }
+
       const updated = await prisma.selfReportSubmission.update({
         where: { id },
         data: {
@@ -64,30 +73,51 @@ export const POST = withPermission('reviewSubmissions', async (request: NextRequ
       return NextResponse.json({ submission: updated });
     }
 
-    // APPROVE
-    if (submission.member) {
-      const existing = submission.member;
-      const nextCity = submission.city || existing.city;
-      const nextDistrict = submission.district ?? existing.district;
-      const nextAddress = submission.newAddress || existing.address;
+    // APPROVE — 已配對原名冊 OR 審核人指定合併至候選舊紀錄
+    const targetMember =
+      submission.member ||
+      (mergeMemberId
+        ? await prisma.member.findUnique({ where: { id: mergeMemberId } })
+        : null);
+
+    if (mergeMemberId && !targetMember) {
+      return NextResponse.json({ error: '找不到指定的合併對象宗親' }, { status: 404 });
+    }
+
+    if (targetMember) {
+      if (!isGlobal && !canEditMember(session.user, targetMember)) {
+        return NextResponse.json({ error: '您僅能更新所負責縣市內的宗親資料' }, { status: 403 });
+      }
+
+      const nextCity = submission.city || targetMember.city;
+      const nextDistrict = submission.district ?? targetMember.district;
+      const nextAddress = submission.newAddress || targetMember.address;
       const nextFullAddress = [
-        existing.postalCode,
+        targetMember.postalCode,
         nextCity,
         nextDistrict,
-        existing.village,
+        targetMember.village,
         nextAddress,
       ]
         .filter(Boolean)
         .join('');
 
       const noteParts: string[] = [];
-      if (existing.surveyNote) noteParts.push(existing.surveyNote);
+      if (targetMember.surveyNote) noteParts.push(targetMember.surveyNote);
       if (submission.note) noteParts.push(`[自主回報] ${submission.note}`);
       const nextSurveyNote = noteParts.length > 0 ? noteParts.join('\n') : null;
 
+      // 若是未配對回報合併進既有成員，原狀態若為 NEW 則改為 UPDATED
+      const nextStatus =
+        !submission.member && submission.surveyStatus === 'NEW'
+          ? 'UPDATED'
+          : submission.surveyStatus;
+
+      const mode = submission.member ? 'UPDATE_EXISTING' : 'MERGE_EXISTING';
+
       await prisma.$transaction([
         prisma.member.update({
-          where: { id: existing.id },
+          where: { id: targetMember.id },
           data: {
             city: nextCity,
             district: nextDistrict,
@@ -99,7 +129,7 @@ export const POST = withPermission('reviewSubmissions', async (request: NextRequ
             ...(submission.contactName && { contactName: submission.contactName }),
             ...(submission.contactRelation && { contactRelation: submission.contactRelation }),
             ...(submission.contactPhone && { contactPhone: submission.contactPhone }),
-            surveyStatus: submission.surveyStatus,
+            surveyStatus: nextStatus,
             surveyNote: nextSurveyNote,
             surveyedById: session.user.id,
             surveyedAt: new Date(),
@@ -109,6 +139,7 @@ export const POST = withPermission('reviewSubmissions', async (request: NextRequ
         prisma.selfReportSubmission.update({
           where: { id },
           data: {
+            memberId: targetMember.id,
             status: 'APPROVED',
             reviewedById: session.user.id,
             reviewedAt: new Date(),
@@ -120,16 +151,29 @@ export const POST = withPermission('reviewSubmissions', async (request: NextRequ
       await logAudit({
         action: 'SUBMISSION_APPROVED',
         userId: session.user.id,
-        details: { submissionId: id, memberId: existing.id, mode: 'UPDATE_EXISTING' },
+        details: {
+          submissionId: id,
+          memberId: targetMember.id,
+          name: targetMember.name,
+          mode,
+        },
       });
 
-      return NextResponse.json({ ok: true, mode: 'UPDATE_EXISTING', memberId: existing.id });
+      return NextResponse.json({ ok: true, mode, memberId: targetMember.id });
     }
 
     // Unmatched submission -> create new member if city + address exist
+    if (
+      !isGlobal &&
+      submission.city &&
+      !canEditMember(session.user, { city: submission.city, district: submission.district })
+    ) {
+      return NextResponse.json({ error: '您僅能新增所負責縣市內的宗親資料' }, { status: 403 });
+    }
+
     if (!submission.city || !submission.newAddress) {
       return NextResponse.json(
-        { error: '此未配對回報缺少縣市或地址，無法自動建立新宗親，請手動建檔後再點退回' },
+        { error: '此未配對回報缺少縣市或地址，無法自動建立新宗親，請改用「合併更新至此筆」或手動建檔後再點退回' },
         { status: 400 }
       );
     }
@@ -140,13 +184,13 @@ export const POST = withPermission('reviewSubmissions', async (request: NextRequ
 
     const reportCode = crypto.randomBytes(4).toString('hex');
 
-    const [newMember] = await prisma.$transaction([
-      prisma.member.create({
+    const newMember = await prisma.$transaction(async (tx) => {
+      const created = await tx.member.create({
         data: {
           name: submission.submittedName,
-          city: submission.city,
+          city: submission.city!,
           district: submission.district,
-          address: submission.newAddress,
+          address: submission.newAddress!,
           fullAddress,
           altAddressLabel: submission.altAddressLabel,
           altAddress: submission.altAddress,
@@ -160,22 +204,31 @@ export const POST = withPermission('reviewSubmissions', async (request: NextRequ
           surveyedAt: new Date(),
           reportCode,
         },
-      }),
-      prisma.selfReportSubmission.update({
+      });
+
+      await tx.selfReportSubmission.update({
         where: { id },
         data: {
+          memberId: created.id,
           status: 'APPROVED',
           reviewedById: session.user.id,
           reviewedAt: new Date(),
           reviewNote,
         },
-      }),
-    ]);
+      });
+
+      return created;
+    });
 
     await logAudit({
       action: 'SUBMISSION_APPROVED',
       userId: session.user.id,
-      details: { submissionId: id, memberId: newMember.id, mode: 'CREATE_NEW' },
+      details: {
+        submissionId: id,
+        memberId: newMember.id,
+        name: newMember.name,
+        mode: 'CREATE_NEW',
+      },
     });
 
     return NextResponse.json({ ok: true, mode: 'CREATE_NEW', memberId: newMember.id });
