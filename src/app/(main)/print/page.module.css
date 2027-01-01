@@ -287,117 +287,170 @@
   justify-content: center;
 }
 
-/* ── WL-9226 (22.8mm) 緊湊郵寄排版 ────────────────────── */
+/* ── WL-9226 (22.8mm) 郵差友善大字排版 ─────────────────── */
 .cellCompact .labelText {
-  gap: 0.7mm;
+  gap: 1.4mm;
 }
 
 .cellCompact .lineAddr {
-  font-size: 8.8pt;
-  line-height: 1.15;
-  color: #111111;
+  font-size: 10.5pt;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #000000;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .cellCompact .lineAddrLong {
-  font-size: 7.4pt;
-  line-height: 1.15;
-  color: #111111;
+  font-size: 9pt;
+  font-weight: 600;
+  line-height: 1.18;
+  color: #000000;
   overflow: hidden;
   display: -webkit-box;
-  -webkit-line-clamp: 1;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 
 .cellCompact .postalText {
-  font-weight: 700;
-  letter-spacing: 0.4pt;
-  margin-right: 1.5mm;
+  font-size: 11.5pt;
+  font-weight: 800;
+  letter-spacing: 0.6pt;
+  margin-right: 1.8mm;
+  color: #000000;
+}
+
+.cellCompact .addrText {
+  color: #000000;
 }
 
 .cellCompact .lineRecipient {
-  font-size: 11pt;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2mm;
   line-height: 1.15;
   color: #000000;
+}
+
+.cellCompact .recipientMain {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .cellCompact .recipientName {
-  font-weight: 700;
+  font-size: 13pt;
+  font-weight: 800;
+  letter-spacing: 0.5pt;
+  color: #000000;
 }
 
 .cellCompact .salutation {
-  font-size: 9pt;
+  font-size: 10pt;
+  font-weight: 600;
+  color: #111111;
+}
+
+.cellCompact .recipientMeta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1.5mm;
+  flex-shrink: 0;
+}
+
+.cellCompact .contactInline {
+  font-size: 7.5pt;
   font-weight: 500;
+  color: #222222;
+  white-space: nowrap;
 }
 
 .cellCompact .serialTag {
-  font-size: 7.5pt;
-  color: #555555;
+  font-size: 7pt;
+  color: #666666;
   font-weight: 400;
-}
-
-.cellCompact .lineContact {
-  font-size: 7.2pt;
-  line-height: 1.1;
-  color: #333333;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ── 較高規格 (9220 / 9218 / 9212C) 排版 ──────────────── */
 .cellTall .labelText {
-  gap: 1.4mm;
+  gap: 2mm;
 }
 
 .cellTall .lineAddr {
-  font-size: 10pt;
-  line-height: 1.25;
-  color: #111111;
-}
-
-.cellTall .lineAddrLong {
-  font-size: 8.8pt;
-  line-height: 1.2;
-  color: #111111;
-}
-
-.cellTall .postalText {
-  font-weight: 700;
-  letter-spacing: 0.8pt;
-  margin-right: 2mm;
-}
-
-.cellTall .lineRecipient {
-  font-size: 12.5pt;
+  font-size: 11.5pt;
+  font-weight: 600;
   line-height: 1.25;
   color: #000000;
 }
 
+.cellTall .lineAddrLong {
+  font-size: 10pt;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #000000;
+}
+
+.cellTall .postalText {
+  font-size: 13pt;
+  font-weight: 800;
+  letter-spacing: 0.8pt;
+  margin-right: 2mm;
+  color: #000000;
+}
+
+.cellTall .addrText {
+  color: #000000;
+}
+
+.cellTall .lineRecipient {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2mm;
+  line-height: 1.25;
+  color: #000000;
+}
+
+.cellTall .recipientMain {
+  min-width: 0;
+}
+
 .cellTall .recipientName {
-  font-weight: 700;
+  font-size: 15pt;
+  font-weight: 800;
+  letter-spacing: 0.5pt;
+  color: #000000;
 }
 
 .cellTall .salutation {
-  font-size: 10.5pt;
+  font-size: 11.5pt;
+  font-weight: 600;
+  color: #111111;
+}
+
+.cellTall .recipientMeta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2mm;
+  flex-shrink: 0;
+}
+
+.cellTall .contactInline {
+  font-size: 9pt;
   font-weight: 500;
+  color: #222222;
+  white-space: nowrap;
 }
 
 .cellTall .serialTag {
-  font-size: 8.5pt;
-  color: #555555;
+  font-size: 8pt;
+  color: #666666;
   font-weight: 400;
-}
-
-.cellTall .lineContact {
-  font-size: 8.5pt;
-  line-height: 1.2;
-  color: #333333;
+  white-space: nowrap;
 }
 
 /* ── Optional QR Code ─────────────────────────────────── */

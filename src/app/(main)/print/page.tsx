@@ -56,8 +56,8 @@ const LABEL_PRESETS: LabelPreset[] = [
     heightMm: 22.8,
     baseTopMm: 0.3,
     baseLeftMm: 0,
-    padYmm: 1.5,
-    padXmm: 4.5,
+    padYmm: 1.8,
+    padXmm: 3.5,
     compact: true,
   },
   {
@@ -117,17 +117,24 @@ function getOffsetStorageKey(presetId: string) {
 }
 
 function buildStreetText(m: PrintMember): string {
-  const parts: string[] = [];
-  const prefix = `${m.city}${m.district || ''}${m.village || ''}`;
-  // 避免地址欄位已包含區/里時重複顯示
-  if (m.address.startsWith(m.city)) {
-    return m.address;
+  const addr = m.address.trim();
+  if (addr.startsWith(m.city)) {
+    return addr;
   }
-  if (m.district && m.address.startsWith(m.district)) {
-    return `${m.city}${m.address}`;
+  if (m.district && addr.startsWith(m.district)) {
+    return `${m.city}${addr}`;
   }
-  parts.push(prefix, m.address);
-  return parts.join('');
+  const villagePart =
+    m.village && !addr.includes(m.village) ? m.village : '';
+  return `${m.city}${m.district || ''}${villagePart}${addr}`;
+}
+
+function estimateFullWidthLen(text: string): number {
+  let len = 0;
+  for (const ch of text) {
+    len += ch.charCodeAt(0) > 255 ? 1 : 0.55;
+  }
+  return len;
 }
 
 function PrintPageContent() {
@@ -566,7 +573,8 @@ function PrintPageContent() {
                   }
 
                   const streetText = buildStreetText(m);
-                  const isLongAddr = streetText.length >= 26;
+                  const visualAddrLen = estimateFullWidthLen(`${m.postalCode || ''} ${streetText}`);
+                  const isLongAddr = visualAddrLen > 23;
                   const cellClass = [
                     styles.labelCell,
                     preset.compact ? styles.cellCompact : styles.cellTall,
@@ -586,20 +594,24 @@ function PrintPageContent() {
                       <div className={styles.labelText}>
                         <div className={isLongAddr ? styles.lineAddrLong : styles.lineAddr}>
                           <span className={styles.postalText}>{m.postalCode || '□□□'}</span>
-                          <span>{streetText}</span>
+                          <span className={styles.addrText}>{streetText}</span>
                         </div>
                         <div className={styles.lineRecipient}>
-                          <span className={styles.recipientName}>{m.name}</span>
-                          <span className={styles.salutation}> 宗親 台啟</span>
-                          {showSerial && m.serialNumber != null && (
-                            <span className={styles.serialTag}> #{m.serialNumber}</span>
-                          )}
+                          <span className={styles.recipientMain}>
+                            <span className={styles.recipientName}>{m.name}</span>
+                            <span className={styles.salutation}> 宗親 台啟</span>
+                          </span>
+                          <span className={styles.recipientMeta}>
+                            {preferContact && m.contactName && (
+                              <span className={styles.contactInline}>
+                                代轉：{m.contactName}
+                              </span>
+                            )}
+                            {showSerial && m.serialNumber != null && (
+                              <span className={styles.serialTag}>#{m.serialNumber}</span>
+                            )}
+                          </span>
                         </div>
-                        {preferContact && m.contactName && (
-                          <div className={styles.lineContact}>
-                            代轉：{m.contactName}{m.contactRelation ? `（${m.contactRelation}）` : ''}
-                          </div>
-                        )}
                       </div>
                       {includeQr && m.reportCode && qrMap[m.reportCode] && (
                         <div className={preset.compact ? styles.labelQrCompact : styles.labelQr}>
