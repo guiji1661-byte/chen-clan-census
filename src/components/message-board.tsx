@@ -46,6 +46,15 @@ interface UserBrief {
   id: string;
   displayName: string;
   role: string;
+  areaLabels?: string[];
+}
+
+function formatRoleWithAreas(u: UserBrief): string {
+  const roleLabel = ROLE_LABELS[u.role] || u.role;
+  if (u.areaLabels && u.areaLabels.length > 0) {
+    return `${roleLabel} · ${u.areaLabels.join('、')}`;
+  }
+  return roleLabel;
 }
 
 interface BoardMessageItem {
@@ -257,7 +266,7 @@ export function MessageBoard({ currentUserId, currentUserRole, isReadOnly = fals
             <option value="">公開（所有登入人員皆可見）</option>
             {recipients.map((u) => (
               <option key={u.id} value={u.id}>
-                指定給：{u.displayName}（{ROLE_LABELS[u.role] || u.role}）
+                指定給：{u.displayName}（{formatRoleWithAreas(u)}）
               </option>
             ))}
           </select>
@@ -365,7 +374,7 @@ export function MessageBoard({ currentUserId, currentUserRole, isReadOnly = fals
                     )}
                     <strong className={styles.authorName}>{msg.author.displayName}</strong>
                     <span className={styles.authorRole}>
-                      {ROLE_LABELS[msg.author.role] || msg.author.role}
+                      {formatRoleWithAreas(msg.author)}
                     </span>
                   </div>
                   <span className={styles.timestamp}>{formatTimeAgo(msg.createdAt)}</span>

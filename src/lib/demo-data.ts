@@ -716,8 +716,8 @@ export interface DemoBoardMessage {
   pinned: boolean;
   resolved: boolean;
   createdAt: string;
-  author: { id: string; displayName: string; role: string };
-  recipient: { id: string; displayName: string; role: string } | null;
+  author: { id: string; displayName: string; role: string; areaLabels?: string[] };
+  recipient: { id: string; displayName: string; role: string; areaLabels?: string[] } | null;
 }
 
 const DEMO_BOARD_MESSAGES: DemoBoardMessage[] = [
@@ -739,7 +739,7 @@ const DEMO_BOARD_MESSAGES: DemoBoardMessage[] = [
     pinned: false,
     resolved: false,
     createdAt: hoursAgoIso(6),
-    author: { id: 'demo-staff-1', displayName: '示範普查員甲', role: 'VOLUNTEER' },
+    author: { id: 'demo-staff-1', displayName: '示範普查員甲', role: 'VOLUNTEER', areaLabels: ['台南市', '嘉義縣'] },
     recipient: null,
   },
   {
@@ -749,7 +749,7 @@ const DEMO_BOARD_MESSAGES: DemoBoardMessage[] = [
     pinned: false,
     resolved: true,
     createdAt: hoursAgoIso(24),
-    author: { id: 'demo-staff-2', displayName: '示範總幹事', role: 'MANAGER' },
+    author: { id: 'demo-staff-2', displayName: '示範總幹事', role: 'MANAGER', areaLabels: ['台南市', '高雄市'] },
     recipient: null,
   },
 ];
@@ -770,8 +770,47 @@ export function getDemoBoardMessages(params: { category?: string; filter?: strin
 
 export function getDemoBoardRecipients() {
   return [
-    { id: 'demo-admin', displayName: '示範系統管理員', role: 'SUPER_ADMIN' },
-    { id: 'demo-staff-2', displayName: '示範總幹事', role: 'MANAGER' },
-    { id: 'demo-staff-1', displayName: '示範普查員甲', role: 'VOLUNTEER' },
+    { id: 'demo-admin', displayName: '示範系統管理員', role: 'SUPER_ADMIN', areaLabels: [] as string[] },
+    { id: 'demo-staff-2', displayName: '示範總幹事', role: 'MANAGER', areaLabels: ['台南市', '高雄市'] },
+    { id: 'demo-staff-1', displayName: '示範普查員甲', role: 'VOLUNTEER', areaLabels: ['台南市', '嘉義縣'] },
   ];
+}
+
+export function getDemoStaffRoster() {
+  return {
+    managers: [
+      {
+        id: 'demo-staff-2',
+        displayName: '示範總幹事',
+        surveyed: 3,
+        volunteerCount: 2,
+        areas: [
+          { city: '台南市', district: null, label: '台南市', source: 'direct' as const },
+          { city: '高雄市', district: null, label: '高雄市', source: 'direct' as const },
+        ],
+      },
+    ],
+    volunteers: [
+      {
+        id: 'demo-staff-1',
+        displayName: '示範普查員甲',
+        managerName: '示範總幹事',
+        surveyed: 6,
+        areas: [
+          { city: '台南市', district: null, label: '台南市', source: 'inherited' as const },
+          { city: '嘉義縣', district: null, label: '嘉義縣', source: 'extra' as const },
+        ],
+      },
+      {
+        id: 'demo-staff-3',
+        displayName: '示範普查員乙',
+        managerName: '示範總幹事',
+        surveyed: 3,
+        areas: [
+          { city: '台南市', district: null, label: '台南市', source: 'inherited' as const },
+          { city: '新北市', district: null, label: '新北市', source: 'extra' as const },
+        ],
+      },
+    ],
+  };
 }

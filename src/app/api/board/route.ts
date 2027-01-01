@@ -1,7 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
-import { withAuth } from '@/lib/auth/middleware';
+import { withAuth, getEffectiveEditableAssignments } from '@/lib/auth/middleware';
 import { getDemoBoardMessages, isDemoUser } from '@/lib/demo-data';
+
+function toUserBrief(u: {
+  id: string;
+  displayName: string;
+  role: string;
+  assignments?: { city: string; district: string | null }[];
+  manager?: { assignments: { city: string; district: string | null }[] } | null;
+}) {
+  const areaLabels =
+    u.role === 'MANAGER' || u.role === 'VOLUNTEER'
+      ? getEffectiveEditableAssignments({
+          role: u.role,
+          assignments: u.assignments || [],
+          manager: u.manager || null,
+        }).map((a) => (a.district ? `${a.city}${a.district}` : a.city))
+      : [];
+  return {
+    id: u.id,
+    displayName: u.displayName,
+    role: u.role,
+    areaLabels,
+  };
+}
 
 const VALID_CATEGORIES = ['NOTICE', 'SUPPORT', 'QUESTION', 'SHARE'] as const;
 type BoardCategoryValue = (typeof VALID_CATEGORIES)[number];
@@ -41,7 +64,7 @@ export const GET = withAuth(async (request: NextRequest, session) => {
       andConditions.push({ resolved: false });
     }
 
-    const messages = await prisma.boardMessage.findMany({
+    const rawMessages = await prisma.boardMessage.findMany({
       where: andConditions.length > 0 ? { AND: andConditions } : undefined,
       orderBy: [{ pinned: 'desc' }, { createdAt: 'desc' }],
       take: 60,
@@ -51,6 +74,8 @@ export const GET = withAuth(async (request: NextRequest, session) => {
             id: true,
             displayName: true,
             role: true,
+            assignments: { select: { city: true, district: true } },
+            manager: { select: { assignments: { select: { city: true, district: true } } } },
           },
         },
         recipient: {
@@ -58,10 +83,18 @@ export const GET = withAuth(async (request: NextRequest, session) => {
             id: true,
             displayName: true,
             role: true,
+            assignments: { select: { city: true, district: true } },
+            manager: { select: { assignments: { select: { city: true, district: true } } } },
           },
         },
       },
     });
+
+    const messages = rawMessages.map((m) => ({
+      ...m,
+      author: toUserBrief(m.author),
+      recipient: m.recipient ? toUserBrief(m.recipient) : null,
+    }));
 
     return NextResponse.json({ messages });
   } catch (error) {
@@ -114,7 +147,7 @@ export const POST = withAuth(async (request: NextRequest, session) => {
       session.user.role
     );
 
-    const message = await prisma.boardMessage.create({
+    const created = await prisma.boardMessage.create({
       data: {
         authorId: session.user.id,
         recipientId,
@@ -129,6 +162,8 @@ export const POST = withAuth(async (request: NextRequest, session) => {
             id: true,
             displayName: true,
             role: true,
+            assignments: { select: { city: true, district: true } },
+            manager: { select: { assignments: { select: { city: true, district: true } } } },
           },
         },
         recipient: {
@@ -136,10 +171,18 @@ export const POST = withAuth(async (request: NextRequest, session) => {
             id: true,
             displayName: true,
             role: true,
+            assignments: { select: { city: true, district: true } },
+            manager: { select: { assignments: { select: { city: true, district: true } } } },
           },
         },
       },
     });
+
+    const message = {
+      ...created,
+      author: toUserBrief(created.author),
+      recipient: created.recipient ? toUserBrief(created.recipient) : null,
+    };
 
     return NextResponse.json({ message }, { status: 201 });
   } catch (error) {

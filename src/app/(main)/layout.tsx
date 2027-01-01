@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSessionFromCookie } from '@/lib/auth/session';
+import { getEffectiveEditableAssignments } from '@/lib/auth/middleware';
 import { getEffectivePermissions } from '@/lib/auth/permissions';
 import { getSiteSettings } from '@/lib/settings';
 import { APP_VERSION } from '@/lib/version';
@@ -36,6 +37,12 @@ export default async function MainLayout({
 
   const isSuperAdmin = session.user.role === 'SUPER_ADMIN';
   const isDemo = session.user.username === 'demo';
+  const editableLabels =
+    !isDemo && (session.user.role === 'MANAGER' || session.user.role === 'VOLUNTEER')
+      ? getEffectiveEditableAssignments(session.user).map((a) =>
+          a.district ? `${a.city}${a.district}` : a.city
+        )
+      : [];
 
   return (
     <div className={styles.layoutWrapper}>
@@ -43,6 +50,7 @@ export default async function MainLayout({
         user={{
           displayName: session.user.displayName,
           role: session.user.role,
+          editableLabels,
           permissions: {
             createMembers: permissions.createMembers,
             reviewSubmissions: permissions.reviewSubmissions,

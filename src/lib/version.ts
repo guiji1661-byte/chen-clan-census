@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v1.12.0';
+export const APP_VERSION = 'v1.13.0';
 
 export interface ChangelogEntry {
   version: string;
@@ -8,6 +8,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.13.0',
+    date: '2027-01-01',
+    title: '全站增加呈現普查總幹事與普查人員負責縣市',
+    items: [
+      '首頁新增「普查總幹事與普查人員負責縣市」總覽區塊（支援點擊縣市標籤直達名單，清楚區分「繼承」與「額外」縣市）。',
+      '頂部導覽列新增總幹事／普查人員的負責縣市徽章（桌面版登入後每頁可見）。',
+      '首頁留言白板的指定對象選單與留言者名稱旁自動標示負責縣市。',
+    ],
+  },
   {
     version: 'v1.12.0',
     date: '2027-01-01',

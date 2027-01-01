@@ -17,6 +17,7 @@ interface HeaderProps {
   user: {
     displayName: string;
     role: string;
+    editableLabels?: string[];
     permissions?: {
       createMembers?: boolean;
       reviewSubmissions?: boolean;
@@ -92,6 +93,16 @@ export function Header({
           <span className={styles.roleBadge}>
             {ROLE_LABELS[user.role] || user.role}
           </span>
+          {user.editableLabels && user.editableLabels.length > 0 && (
+            <span
+              className={styles.areaBadge}
+              title={`負責區域：${user.editableLabels.join('、')}`}
+            >
+              {user.editableLabels.length === 1
+                ? user.editableLabels[0]
+                : `${user.editableLabels[0]} +${user.editableLabels.length - 1}`}
+            </span>
+          )}
         </div>
 
         <FontSizeSwitcher />

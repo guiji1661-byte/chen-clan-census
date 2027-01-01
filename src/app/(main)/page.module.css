@@ -233,6 +233,145 @@
   color: var(--color-text-secondary);
 }
 
+/* ── Staff Assignments Roster ─────────────────────────── */
+.rosterGroups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.rosterGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.rosterGroupTitle {
+  font-size: calc(var(--font-size-base) * 0.88);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.rosterGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-sm);
+}
+
+@media (min-width: 769px) {
+  .rosterGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.rosterCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.rosterCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px var(--spacing-sm);
+}
+
+.rosterIdentity {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rosterName {
+  font-size: calc(var(--font-size-base) * 0.96);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.rosterRoleManager,
+.rosterRoleVolunteer {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: calc(var(--font-size-base) * 0.7);
+  font-weight: 700;
+}
+
+.rosterRoleManager {
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+}
+
+.rosterRoleVolunteer {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.rosterMeta {
+  font-size: calc(var(--font-size-base) * 0.76);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.areaChipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.areaChip,
+.areaChipExtra {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: calc(var(--font-size-base) * 0.78);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.areaChip {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  border: 1px solid rgba(30, 58, 95, 0.16);
+}
+
+.areaChip:hover {
+  background: rgba(30, 58, 95, 0.15);
+}
+
+.areaChipExtra {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  border: 1px solid rgba(15, 118, 110, 0.22);
+}
+
+.areaChipExtra:hover {
+  background: rgba(15, 118, 110, 0.16);
+}
+
+.areaSourceTag {
+  font-size: 0.82em;
+  opacity: 0.85;
+  padding-left: 2px;
+}
+
+.areaUnset {
+  font-size: calc(var(--font-size-base) * 0.78);
+  color: var(--color-text-muted);
+}
+
 /* ── Empty State ──────────────────────────────────────── */
 .emptyState {
   text-align: center;

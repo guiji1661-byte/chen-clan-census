@@ -118,6 +118,18 @@
   white-space: nowrap;
 }
 
+.areaBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--spacing-sm);
+  border-radius: var(--radius-full);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: calc(var(--font-size-base) * 0.72);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* Desktop nav (hidden on mobile, shown > 768px) */
 .desktopNav {
   display: none;
