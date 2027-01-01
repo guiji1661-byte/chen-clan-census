@@ -96,7 +96,33 @@
   .desktopNav {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1023px) {
+  .header {
+    padding: var(--spacing-xs) var(--spacing-md);
+    gap: var(--spacing-xs);
+  }
+
+  .title {
+    font-size: calc(var(--font-size-base) * 0.98);
+  }
+
+  .navLink {
+    padding: var(--spacing-xs) 8px;
+    font-size: calc(var(--font-size-base) * 0.8);
+    min-width: 44px;
+    white-space: nowrap;
+  }
+
+  .userInfo {
+    display: none;
+  }
+
+  .right {
     gap: var(--spacing-xs);
   }
 }

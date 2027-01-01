@@ -213,10 +213,25 @@
 .sheetsContainer {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   gap: 20px;
-  overflow-x: auto;
   padding-bottom: 16px;
+}
+
+.sheetWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+}
+
+.sheetScroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px;
 }
 
 .sheetPage {
@@ -228,16 +243,88 @@
   box-shadow: var(--shadow-md);
   overflow: hidden;
   box-sizing: border-box;
+  margin: 0 auto;
   flex-shrink: 0;
 }
 
 .sheetBadge {
-  position: absolute;
-  top: -22px;
-  left: 0;
-  font-size: 12px;
+  font-size: calc(var(--font-size-base) * 0.78);
   color: var(--color-text-secondary);
   font-weight: 600;
+}
+
+.routeTableWrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 639px) {
+  .topRow {
+    align-items: stretch;
+  }
+
+  .modeSwitch {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .modeBtn,
+  .modeBtnActive {
+    justify-content: center;
+    padding: 6px 8px;
+    font-size: calc(var(--font-size-base) * 0.78);
+  }
+
+  .printBtn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .filterRow {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--spacing-xs);
+  }
+
+  .select,
+  .input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .calibrateRow {
+    gap: var(--spacing-sm);
+  }
+
+  .countInfo {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .sheetPage {
+    margin: 0;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .filterRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--spacing-xs);
+  }
+
+  .select,
+  .input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .sheetPage {
+    margin: 0;
+  }
 }
 
 .sheetGrid {
@@ -582,7 +669,9 @@
     display: none !important;
   }
 
-  .sheetsContainer {
+  .sheetsContainer,
+  .sheetWrap,
+  .sheetScroll {
     display: block;
     padding: 0;
     gap: 0;
@@ -594,6 +683,10 @@
     margin: 0;
     page-break-after: always;
     break-after: page;
+  }
+
+  .routeTableWrap {
+    overflow: visible;
   }
 
   .sheetPage:last-child {

@@ -131,26 +131,45 @@
 
 /* ── Quick Actions (Volunteer) ────────────────────────── */
 .quickActions {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: var(--spacing-sm);
+}
+
+@media (min-width: 640px) {
+  .quickActions {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .quickActions {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
 .quickActionBtn {
   display: flex;
   align-items: center;
-  gap: var(--spacing-sm);
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px var(--spacing-sm);
   padding: var(--spacing-md);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   color: var(--color-text-primary);
-  font-size: var(--font-size-base);
+  font-size: calc(var(--font-size-base) * 0.92);
   font-weight: 500;
   text-decoration: none;
   transition: background var(--transition-fast), border-color var(--transition-fast);
   min-height: 48px;
   cursor: pointer;
+}
+
+.quickActionBtn span {
+  font-size: calc(var(--font-size-base) * 0.78);
+  color: var(--color-text-secondary);
 }
 
 .quickActionBtn:hover {
@@ -196,6 +215,20 @@
 }
 
 /* ── Responsive ───────────────────────────────────────── */
+@media (max-width: 479px) {
+  .statsGrid {
+    gap: var(--spacing-sm);
+  }
+
+  .statCard {
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+
+  .statValue {
+    font-size: calc(var(--font-size-base) * 1.35);
+  }
+}
+
 @media (min-width: 769px) {
   .statsGrid {
     grid-template-columns: repeat(4, 1fr);

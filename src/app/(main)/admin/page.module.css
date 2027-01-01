@@ -58,6 +58,7 @@
 .matrixWrapper {
   max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -421,6 +422,29 @@
 }
 
 /* ── Responsive ───────────────────────────────────────── */
+@media (max-width: 639px) {
+  .card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--spacing-sm);
+  }
+
+  .cardActions {
+    justify-content: flex-end;
+    padding-top: var(--spacing-xs);
+    border-top: 1px solid var(--color-border-light);
+  }
+
+  .stickyCol {
+    min-width: 132px;
+  }
+
+  .toolbar .addBtn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 @media (min-width: 769px) {
   .tableWrapper {
     display: block;

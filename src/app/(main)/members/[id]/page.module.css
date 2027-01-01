@@ -439,6 +439,31 @@
 }
 
 /* ── Responsive ───────────────────────────────────────── */
+@media (max-width: 639px) {
+  .section {
+    padding: var(--spacing-md);
+  }
+
+  .restoreRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .restoreBtn,
+  .resetPendingBtn {
+    justify-content: center;
+  }
+
+  .qrImage {
+    margin: 0 auto;
+  }
+
+  .qrActionBtn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
 @media (min-width: 769px) {
   .fieldGroup {
     grid-template-columns: 1fr 1fr;

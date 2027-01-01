@@ -120,6 +120,12 @@
   margin-bottom: var(--spacing-md);
 }
 
+@media (max-width: 639px) {
+  .form {
+    padding: var(--spacing-md);
+  }
+}
+
 @media (min-width: 769px) {
   .fieldGroup {
     grid-template-columns: 1fr 1fr;

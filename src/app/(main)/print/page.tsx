@@ -585,16 +585,17 @@ function PrintPageContent() {
       ) : mode === 'labels' ? (
         <div className={styles.sheetsContainer}>
           {labelPages.map((pageItems, pageIdx) => (
-            <div
-              key={`page-${pageIdx}`}
-              className={`${styles.sheetPage} ${alignmentMode ? styles.sheetAlignment : ''}`}
-              aria-label={`第 ${pageIdx + 1} 頁，${preset.id}`}
-            >
+            <div key={`page-${pageIdx}`} className={styles.sheetWrap}>
               <div className={styles.sheetBadge}>
                 第 {pageIdx + 1} / {labelPages.length} 張 · {preset.id}（{perPage} 格 · {preset.widthMm}×{preset.heightMm}mm）
               </div>
-              <div
-                className={styles.sheetGrid}
+              <div className={styles.sheetScroll}>
+                <div
+                  className={`${styles.sheetPage} ${alignmentMode ? styles.sheetAlignment : ''}`}
+                  aria-label={`第 ${pageIdx + 1} 頁，${preset.id}`}
+                >
+                  <div
+                    className={styles.sheetGrid}
                 style={{
                   paddingTop: `${preset.baseTopMm}mm`,
                   paddingLeft: `${preset.baseLeftMm}mm`,
@@ -675,6 +676,8 @@ function PrintPageContent() {
                     </div>
                   );
                 })}
+                  </div>
+                </div>
               </div>
             </div>
           ))}
@@ -687,6 +690,7 @@ function PrintPageContent() {
               篩選範圍：{city || (scope === 'assigned' ? '我負責的縣市' : '全部縣市')}{district ? ` · ${district}` : ''} · 共 {filteredMembers.length} 筆（依同區同里門牌排序）
             </p>
           </div>
+          <div className={styles.routeTableWrap}>
           <table className={styles.routeTable}>
             <thead>
               <tr>
@@ -726,6 +730,7 @@ function PrintPageContent() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>

@@ -217,6 +217,7 @@
   gap: 4px;
   margin-bottom: 4px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .kvRow > span:first-child {
@@ -446,6 +447,36 @@
   color: #fff;
   font-weight: 600;
   cursor: pointer;
+}
+
+@media (max-width: 639px) {
+  .headerActions {
+    width: 100%;
+  }
+
+  .headerActions .qrBtn,
+  .headerActions .linkBtn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .cardFooter .approveBtn,
+  .cardFooter .rejectBtn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+
+  .tab {
+    justify-content: center;
+    padding: 6px 4px;
+    font-size: calc(var(--font-size-base) * 0.8);
+  }
 }
 
 @media print {
