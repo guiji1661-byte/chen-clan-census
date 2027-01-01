@@ -42,13 +42,21 @@ type AuthHandler = (
   session: SessionUser
 ) => Promise<NextResponse>;
 
-function validateOrigin(request: NextRequest): boolean {
-  if (request.method === 'GET') return true;
+export function isSameOrigin(request: NextRequest): boolean {
+  if (request.method === 'GET' || request.method === 'HEAD') return true;
   const origin = request.headers.get('origin');
   const host = request.headers.get('host');
   if (!origin || !host) return true;
-  const originHost = new URL(origin).host;
-  return originHost === host;
+  try {
+    const originHost = new URL(origin).host;
+    return originHost === host;
+  } catch {
+    return false;
+  }
+}
+
+function validateOrigin(request: NextRequest): boolean {
+  return isSameOrigin(request);
 }
 
 export function withAuth(handler: AuthHandler) {

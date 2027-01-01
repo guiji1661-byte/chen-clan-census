@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
+import { isSameOrigin } from '@/lib/auth/middleware';
+import { checkPersistentRateLimit } from '@/lib/auth/rate-limit';
+import { logAudit } from '@/lib/audit';
 
 const ALLOWED_STATUSES = [
   'CONFIRMED',
@@ -33,6 +36,7 @@ function cleanStr(val: unknown, maxLen = 200): string | null {
 // GET /api/public/report?code=XXXXXXXX — 公開取得遮罩後的核對資訊
 export async function GET(request: NextRequest) {
   try {
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
     const { searchParams } = new URL(request.url);
     const code = (searchParams.get('code') || '').trim().toLowerCase();
 
@@ -42,6 +46,19 @@ export async function GET(request: NextRequest) {
 
     if (!/^[a-z0-9]{4,16}$/.test(code)) {
       return NextResponse.json({ error: '專屬代碼格式不正確' }, { status: 400 });
+    }
+
+    const missLimit = await checkPersistentRateLimit({
+      action: 'PUBLIC_REPORT_LOOKUP_MISS',
+      ip,
+      maxAttempts: 30,
+      windowSeconds: 600,
+    });
+    if (!missLimit.allowed) {
+      return NextResponse.json(
+        { error: '查詢過於頻繁，請稍後再試' },
+        { status: 429 }
+      );
     }
 
     const member = await prisma.member.findUnique({
@@ -58,6 +75,11 @@ export async function GET(request: NextRequest) {
     });
 
     if (!member) {
+      await logAudit({
+        action: 'PUBLIC_REPORT_LOOKUP_MISS',
+        details: { codeLength: code.length },
+        ip,
+      });
       return NextResponse.json({ error: '找不到對應的回報代碼，請改填一般回報表單' }, { status: 404 });
     }
 
@@ -80,9 +102,41 @@ export async function GET(request: NextRequest) {
 // POST /api/public/report — 公開送出宗親自主回報（進入待審核佇列）
 export async function POST(request: NextRequest) {
   try {
+    if (!isSameOrigin(request)) {
+      return NextResponse.json({ error: '非法來源' }, { status: 403 });
+    }
+
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    const submitLimit = await checkPersistentRateLimit({
+      action: 'PUBLIC_REPORT_SUBMIT',
+      ip,
+      maxAttempts: 10,
+      windowSeconds: 600,
+    });
+    if (!submitLimit.allowed) {
+      return NextResponse.json(
+        { error: '短時間內送出回報次數過多，請稍後再試' },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return NextResponse.json({ error: '請填寫有效的回報資料' }, { status: 400 });
+    }
+
+    // Honeypot 防簡易機器人欄位（正常瀏覽器不會填入）
+    const honeypot = cleanStr((body as Record<string, unknown>).website, 100);
+    if (honeypot) {
+      return NextResponse.json(
+        {
+          ok: true,
+          id: 'ignored',
+          matched: false,
+          message: '感謝您的回報！資料已送出，將由宗親會人員審核後更新名冊。',
+        },
+        { status: 201 }
+      );
     }
 
     const rawCode = cleanStr((body as Record<string, unknown>).reportCode, 16);
@@ -171,6 +225,12 @@ export async function POST(request: NextRequest) {
         status: 'PENDING',
       },
       select: { id: true, createdAt: true },
+    });
+
+    await logAudit({
+      action: 'PUBLIC_REPORT_SUBMIT',
+      details: { submissionId: submission.id, matched: Boolean(matchedMember) },
+      ip,
     });
 
     return NextResponse.json(

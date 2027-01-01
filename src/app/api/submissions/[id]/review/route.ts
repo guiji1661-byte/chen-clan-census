@@ -182,7 +182,7 @@ export const POST = withPermission('reviewSubmissions', async (request: NextRequ
       .filter(Boolean)
       .join('');
 
-    const reportCode = crypto.randomBytes(4).toString('hex');
+    const reportCode = crypto.randomBytes(6).toString('hex');
 
     const newMember = await prisma.$transaction(async (tx) => {
       const created = await tx.member.create({

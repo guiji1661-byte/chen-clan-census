@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v1.14.1';
+export const APP_VERSION = 'v1.15.0';
 
 export interface ChangelogEntry {
   version: string;
@@ -8,6 +8,17 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.15.0',
+    date: '2027-01-01',
+    title: '全面安全性強化與弱點修補',
+    items: [
+      '登入、體驗登入與公開自主回報全面導入資料庫跨實例節流（Rate Limit），並為公開回報表單加上 Honeypot 防爬蟲欄位與 12 碼回報代碼。',
+      '統一封裝安全 Origin 驗證，修正畸形 Origin 標頭造成 HTTP 500 的問題並補上登出 CSRF 檢查。',
+      'Excel 匯出加入公式注入（Formula Injection）防護；管理員重設密碼改用 CSPRNG（crypto.randomInt）產生 12 碼臨時密碼。',
+      '啟用建置時期型別與 ESLint 把關、隱藏 X-Powered-By 標頭，並執行非破壞性套件弱點修補（cross-spawn、sharp）。',
+    ],
+  },
   {
     version: 'v1.14.1',
     date: '2027-01-01',

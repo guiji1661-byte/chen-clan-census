@@ -219,7 +219,7 @@ export const POST = withAuth(async (request: NextRequest, session) => {
       .filter(Boolean)
       .join('');
 
-    const reportCode = crypto.randomBytes(4).toString('hex');
+    const reportCode = crypto.randomBytes(6).toString('hex');
 
     const member = await prisma.member.create({
       data: {

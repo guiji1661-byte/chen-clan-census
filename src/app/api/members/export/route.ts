@@ -17,6 +17,16 @@ const STATUS_LABELS: Record<string, string> = {
   NEW: '新增',
 };
 
+function sanitizeExcelCell(val: string | null | undefined): string {
+  if (!val) return '';
+  const s = String(val);
+  // 防止 Excel 公式注入（Formula Injection）
+  if (/^[=+\-@\t\r]/.test(s)) {
+    return `'${s}`;
+  }
+  return s;
+}
+
 function styleHeaderRow(row: ExcelJS.Row) {
   row.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
   row.fill = {
@@ -201,22 +211,22 @@ export const GET = withAuth(async (request: NextRequest, session) => {
     for (const m of members) {
       listSheet.addRow({
         serialNumber: m.serialNumber ?? '',
-        name: m.name,
-        postalCode: m.postalCode || '',
-        city: m.city,
-        district: m.district || '',
-        village: m.village || '',
-        fullAddress: m.fullAddress || m.address,
-        altAddressLabel: m.altAddressLabel || '',
-        altAddress: m.altAddress || '',
-        phone: m.phone || '',
-        contactName: m.contactName || '',
-        contactRelation: m.contactRelation || '',
-        contactPhone: m.contactPhone || '',
-        note: m.note || '',
+        name: sanitizeExcelCell(m.name),
+        postalCode: sanitizeExcelCell(m.postalCode),
+        city: sanitizeExcelCell(m.city),
+        district: sanitizeExcelCell(m.district),
+        village: sanitizeExcelCell(m.village),
+        fullAddress: sanitizeExcelCell(m.fullAddress || m.address),
+        altAddressLabel: sanitizeExcelCell(m.altAddressLabel),
+        altAddress: sanitizeExcelCell(m.altAddress),
+        phone: sanitizeExcelCell(m.phone),
+        contactName: sanitizeExcelCell(m.contactName),
+        contactRelation: sanitizeExcelCell(m.contactRelation),
+        contactPhone: sanitizeExcelCell(m.contactPhone),
+        note: sanitizeExcelCell(m.note),
         surveyStatus: STATUS_LABELS[m.surveyStatus] || m.surveyStatus,
-        surveyNote: m.surveyNote || '',
-        surveyedBy: m.surveyedBy?.displayName || '',
+        surveyNote: sanitizeExcelCell(m.surveyNote),
+        surveyedBy: sanitizeExcelCell(m.surveyedBy?.displayName),
         surveyedAt: m.surveyedAt
           ? new Intl.DateTimeFormat('zh-TW', {
               timeZone: tz,
@@ -227,7 +237,7 @@ export const GET = withAuth(async (request: NextRequest, session) => {
               minute: '2-digit',
             }).format(m.surveyedAt)
           : '',
-        sourceSheet: m.sourceSheet || '',
+        sourceSheet: sanitizeExcelCell(m.sourceSheet),
       });
     }
     listSheet.views = [{ state: 'frozen', ySplit: 1 }];

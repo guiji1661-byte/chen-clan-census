@@ -10,7 +10,9 @@ export const GET = withSuperAdmin(async (request: NextRequest) => {
     const action = (searchParams.get('action') || '').trim();
 
     const events = await prisma.auditEvent.findMany({
-      where: action ? { action } : undefined,
+      where: action
+        ? { action }
+        : { action: { notIn: ['PUBLIC_REPORT_LOOKUP_MISS'] } },
       orderBy: { createdAt: 'desc' },
       take: limit,
       select: {

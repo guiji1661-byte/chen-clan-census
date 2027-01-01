@@ -52,6 +52,7 @@ function ReportFormContent() {
   const [contactPhone, setContactPhone] = useState('');
   const [surveyStatus, setSurveyStatus] = useState('CONFIRMED');
   const [note, setNote] = useState('');
+  const [website, setWebsite] = useState(''); // honeypot
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -125,6 +126,7 @@ function ReportFormContent() {
           contactPhone: contactPhone.trim() || undefined,
           surveyStatus,
           note: note.trim() || undefined,
+          website: website || undefined,
         }),
       });
 
@@ -394,7 +396,24 @@ function ReportFormContent() {
             <p className={styles.errorMsg} role="alert">{error}</p>
           )}
 
-          <button type="submit" className={styles.submitBtn} disabled={submitting}>
+          {/* 隱藏防爬蟲欄位 */}
+        <div
+          aria-hidden="true"
+          style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, overflow: 'hidden' }}
+        >
+          <label htmlFor="report-website">Website</label>
+          <input
+            id="report-website"
+            name="website"
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+          />
+        </div>
+
+        <button type="submit" className={styles.submitBtn} disabled={submitting}>
             <Send size={20} aria-hidden="true" />
             {submitting ? '送出中...' : '送出回報資料'}
           </button>

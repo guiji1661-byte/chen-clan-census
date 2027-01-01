@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/client';
 import { getSessionToken, clearSessionCookie } from '@/lib/auth/session';
+import { isSameOrigin } from '@/lib/auth/middleware';
 import { logAudit } from '@/lib/audit';
 import crypto from 'crypto';
 
 export async function POST(request: NextRequest) {
   try {
+    if (!isSameOrigin(request)) {
+      return NextResponse.json({ error: '非法來源' }, { status: 403 });
+    }
     const token = getSessionToken(request);
     if (token) {
       const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
