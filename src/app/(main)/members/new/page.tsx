@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Save } from 'lucide-react';
+import { createSandboxMember } from '@/lib/demo-sandbox';
 import styles from './page.module.css';
 
 const ALL_CITIES = [
@@ -18,6 +19,7 @@ export default function NewMemberPage() {
 
   const [allowedCities, setAllowedCities] = useState<string[]>(ALL_CITIES);
   const [restricted, setRestricted] = useState(false);
+  const [isDemo, setIsDemo] = useState(false);
 
   const [name, setName] = useState('');
   const [postalCode, setPostalCode] = useState('');
@@ -41,10 +43,17 @@ export default function NewMemberPage() {
       .then((r) => r.json())
       .then((data: {
         user?: {
+          username?: string;
           hasGlobalEdit?: boolean;
           editableAssignments?: { city: string; district: string | null }[];
         };
       }) => {
+        if (data.user?.username === 'demo') {
+          setIsDemo(true);
+          setRestricted(false);
+          setAllowedCities(ALL_CITIES);
+          return;
+        }
         if (data.user && !data.user.hasGlobalEdit) {
           const cities = [...new Set((data.user.editableAssignments || []).map((a) => a.city))];
           setRestricted(true);
@@ -64,6 +73,26 @@ export default function NewMemberPage() {
     if (!address.trim()) { setError('請輸入地址'); return; }
 
     setSubmitting(true);
+
+    if (isDemo) {
+      createSandboxMember({
+        name: name.trim(),
+        postalCode: postalCode.trim() || null,
+        city,
+        district: district.trim() || null,
+        village: village.trim() || null,
+        address: address.trim(),
+        altAddressLabel: altAddressLabel.trim() || null,
+        altAddress: altAddress.trim() || null,
+        phone: phone.trim() || null,
+        contactName: contactName.trim() || null,
+        contactRelation: contactRelation.trim() || null,
+        contactPhone: contactPhone.trim() || null,
+        note: note.trim() || null,
+      });
+      router.push('/members');
+      return;
+    }
 
     try {
       const res = await fetch('/api/members', {
@@ -106,7 +135,7 @@ export default function NewMemberPage() {
         <ArrowLeft size={18} aria-hidden="true" /> 返回名單
       </Link>
 
-      <h1 className={styles.pageTitle}>新增宗親</h1>
+      <h1 className={styles.pageTitle}>新增宗親{isDemo ? '（練習沙盒）' : ''}</h1>
 
       {restricted && allowedCities.length === 0 && (
         <p className={styles.errorMsg} role="alert">

@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v1.15.1';
+export const APP_VERSION = 'v1.16.0';
 
 export interface ChangelogEntry {
   version: string;
@@ -8,6 +8,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.16.0',
+    date: '2027-01-02',
+    title: '升級互動式「體驗練習沙盒」（正式啟用前演練專用）',
+    items: [
+      '體驗帳號升級為每位普查員獨立的本機練習沙盒（localStorage），可實際練習新增宗親、編修地址／二代聯絡人、點按普查狀態、恢復原狀態、留言白板張貼／標記已處理／刪除，且圖表與 KPI 即時聯動更新。',
+      '後端所有寫入 API 仍 100% 拒絕體驗帳號存取真實資料庫，多人同時練習互不干擾，絕不會看到或異動任何真實宗親資料。',
+      '頂部提示列新增「重設練習資料」按鈕（原生 <dialog> 確認），隨時一鍵還原初始 20 筆模擬名單與 3 則示範留言。',
+    ],
+  },
   {
     version: 'v1.15.1',
     date: '2027-01-01',

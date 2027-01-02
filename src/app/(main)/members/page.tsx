@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Download, Upload, Printer, Lock } from 'lucide-react';
 import { InlineEditTable, InlineMember } from '@/components/inline-edit-table';
 import { ImportExcelModal } from '@/components/import-excel-modal';
+import { SANDBOX_EVENT, getSandboxCities, querySandboxMembers } from '@/lib/demo-sandbox';
 import type { PermissionMap } from '@/lib/auth/permissions';
 import styles from './page.module.css';
 
@@ -169,15 +170,31 @@ function MembersPageContent() {
       .finally(() => setUserLoaded(true));
   }, [initialCity, initialScope]);
 
+  const isDemo = userInfo?.username === 'demo';
   const isEditor = userInfo?.role === 'EDITOR';
-  const isRestrictedRole = userInfo?.role === 'MANAGER' || userInfo?.role === 'VOLUNTEER';
-  const canExport = userInfo?.permissions?.exportExcel ?? false;
-  const canImport = userInfo?.permissions?.importExcel ?? false;
+  const isRestrictedRole = !isDemo && (userInfo?.role === 'MANAGER' || userInfo?.role === 'VOLUNTEER');
+  const canExport = !isDemo && (userInfo?.permissions?.exportExcel ?? false);
+  const canImport = !isDemo && (userInfo?.permissions?.importExcel ?? false);
   const canPrint = userInfo?.permissions?.printMailing ?? false;
   const pageLimit = isEditor ? 50 : 20;
 
   const fetchMembers = useCallback(async () => {
     if (!userLoaded) return;
+    if (isDemo) {
+      setData(
+        querySandboxMembers({
+          search: debouncedSearch,
+          city,
+          status,
+          special,
+          sort: listSort,
+          page,
+          limit: pageLimit,
+        })
+      );
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -200,16 +217,21 @@ function MembersPageContent() {
     } finally {
       setLoading(false);
     }
-  }, [userLoaded, debouncedSearch, city, scope, status, special, listSort, page, pageLimit]);
+  }, [userLoaded, isDemo, debouncedSearch, city, scope, status, special, listSort, page, pageLimit]);
 
   const fetchCities = useCallback(() => {
+    if (!userLoaded) return;
+    if (isDemo) {
+      setCities(getSandboxCities());
+      return;
+    }
     fetch('/api/members/cities')
       .then((r) => r.json())
       .then((data: { cities: CityInfo[] }) => {
         setCities(data.cities || []);
       })
       .catch(() => {});
-  }, []);
+  }, [userLoaded, isDemo]);
 
   useEffect(() => {
     fetchMembers();
@@ -218,6 +240,16 @@ function MembersPageContent() {
   useEffect(() => {
     fetchCities();
   }, [fetchCities]);
+
+  useEffect(() => {
+    if (!isDemo) return;
+    const sync = () => {
+      fetchMembers();
+      fetchCities();
+    };
+    window.addEventListener(SANDBOX_EVENT, sync);
+    return () => window.removeEventListener(SANDBOX_EVENT, sync);
+  }, [isDemo, fetchMembers, fetchCities]);
 
   const sortedCities = cities.toSorted((a, b) => {
     if (citySortMode === 'count') return b.count - a.count;

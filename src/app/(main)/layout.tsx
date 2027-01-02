@@ -8,6 +8,7 @@ import { getSiteSettings } from '@/lib/settings';
 import { APP_VERSION } from '@/lib/version';
 import { Header } from '@/components/header';
 import { BottomNav } from '@/components/bottom-nav';
+import { DemoBanner } from '@/components/demo-banner';
 import styles from './layout.module.css';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -52,7 +53,7 @@ export default async function MainLayout({
           role: session.user.role,
           editableLabels,
           permissions: {
-            createMembers: permissions.createMembers,
+            createMembers: isDemo ? true : permissions.createMembers,
             reviewSubmissions: permissions.reviewSubmissions,
             manageVolunteers: permissions.manageVolunteers,
           },
@@ -62,11 +63,7 @@ export default async function MainLayout({
         siteTitleShort={settings.siteTitleShort}
         siteLogo={settings.siteLogo}
       />
-      {isDemo && (
-        <div className={styles.demoBanner} role="status">
-          目前為「<strong>體驗帳號</strong>」沙盒模式：全站僅顯示<strong>獨立模擬假資料</strong>（不含任何真實宗親地址、姓名與電話），可供安全瀏覽操作與預覽列印，無法修改或張貼資料。
-        </div>
-      )}
+      {isDemo && <DemoBanner />}
       <main className={styles.mainContent}>{children}</main>
       <footer className={styles.footer}>
         <Link href="/guide" className={styles.footerGuideLink}>
@@ -84,7 +81,7 @@ export default async function MainLayout({
       <BottomNav
         userRole={session.user.role}
         permissions={{
-          createMembers: permissions.createMembers,
+          createMembers: isDemo ? true : permissions.createMembers,
           reviewSubmissions: permissions.reviewSubmissions,
           manageVolunteers: permissions.manageVolunteers,
         }}

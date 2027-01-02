@@ -382,10 +382,10 @@ export default function GuidePage() {
                 <td>僅見版本號</td>
               </tr>
               <tr>
-                <td><strong className={styles.roleHead}><Users size={14} aria-hidden="true" /> 體驗訪客</strong></td>
+                <td><strong className={styles.roleHead}><Users size={14} aria-hidden="true" /> 體驗／練習訪客</strong></td>
                 <td>僅模擬假資料</td>
-                <td>不可編修</td>
-                <td>僅預覽模擬資料</td>
+                <td>本機沙盒自由練習</td>
+                <td>可預覽／列印模擬資料</td>
                 <td>無</td>
                 <td>無</td>
                 <td>僅見版本號（可由系統管理員開關）</td>

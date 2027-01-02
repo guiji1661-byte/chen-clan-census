@@ -6,6 +6,11 @@ import Link from 'next/link';
 import QRCode from 'qrcode';
 import { ArrowLeft, Phone, MapPin, Save, Trash2, Check, Lock, QrCode, Copy, ExternalLink, RotateCcw, Undo2 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import {
+  deleteSandboxMember,
+  getSandboxMemberById,
+  updateSandboxMember,
+} from '@/lib/demo-sandbox';
 import type { PermissionMap } from '@/lib/auth/permissions';
 import styles from './page.module.css';
 
@@ -97,18 +102,48 @@ export default function MemberDetailPage() {
   const [deleting, setDeleting] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [userPermissions, setUserPermissions] = useState<PermissionMap | null>(null);
+  const [isDemo, setIsDemo] = useState(false);
+  const [meLoaded, setMeLoaded] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     fetch('/api/me')
       .then((r) => r.json())
-      .then((data: { user: { permissions?: PermissionMap } }) => {
+      .then((data: { user: { username?: string; permissions?: PermissionMap } }) => {
         setUserPermissions(data.user?.permissions || null);
+        setIsDemo(data.user?.username === 'demo');
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setMeLoaded(true));
   }, []);
 
   useEffect(() => {
+    if (!meLoaded) return;
+    if (isDemo) {
+      const m = getSandboxMemberById(id);
+      if (m) {
+        setMember(m);
+        setCanEdit(true);
+        setName(m.name);
+        setPostalCode(m.postalCode || '');
+        setDistrict(m.district || '');
+        setVillage(m.village || '');
+        setAddress(m.address);
+        setAltAddressLabel(m.altAddressLabel || '');
+        setAltAddress(m.altAddress || '');
+        setPhone(m.phone || '');
+        setContactName(m.contactName || '');
+        setContactRelation(m.contactRelation || '');
+        setContactPhone(m.contactPhone || '');
+        setNote(m.note || '');
+        setSurveyStatus(m.surveyStatus);
+        setSurveyNote(m.surveyNote || '');
+      } else {
+        setMember(null);
+      }
+      setLoading(false);
+      return;
+    }
     fetch(`/api/members/${id}`)
       .then((r) => {
         if (!r.ok) throw new Error('Not found');
@@ -137,7 +172,7 @@ export default function MemberDetailPage() {
         setMember(null);
       })
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, meLoaded, isDemo]);
 
   useEffect(() => {
     if (!member?.reportCode || typeof window === 'undefined') return;
@@ -163,6 +198,37 @@ export default function MemberDetailPage() {
     if (!canEdit) return;
     setSaving(true);
     setMessage(null);
+
+    if (isDemo) {
+      const updated = updateSandboxMember(id, {
+        name,
+        postalCode: postalCode.trim() || null,
+        district: district.trim() || null,
+        village: village.trim() || null,
+        address,
+        altAddressLabel: altAddressLabel.trim() || null,
+        altAddress: altAddress.trim() || null,
+        phone: phone || null,
+        contactName: contactName.trim() || null,
+        contactRelation: contactRelation.trim() || null,
+        contactPhone: contactPhone.trim() || null,
+        note: note || null,
+        surveyStatus: surveyStatus || member?.surveyStatus || 'PENDING',
+        surveyNote: surveyNote || null,
+        statusChanged: !!surveyStatus && surveyStatus !== member?.surveyStatus,
+      });
+      if (updated) {
+        setMember(updated);
+        setSurveyStatus(updated.surveyStatus);
+        setSurveyNote(updated.surveyNote || '');
+        setMessage({ type: 'success', text: '已儲存（本機練習沙盒，未影響真實資料）' });
+        setTimeout(() => setMessage(null), 3500);
+      } else {
+        setMessage({ type: 'error', text: '找不到此模擬宗親' });
+      }
+      setSaving(false);
+      return;
+    }
 
     try {
       const updateRes = await fetch(`/api/members/${id}`, {
@@ -241,12 +307,18 @@ export default function MemberDetailPage() {
     }
   };
 
-  const canDelete = Boolean(userPermissions?.deleteMembers) && canEdit;
+  const canDelete = (isDemo || Boolean(userPermissions?.deleteMembers)) && canEdit;
 
   const handleConfirmDelete = async () => {
     setConfirmDeleteOpen(false);
     setDeleting(true);
     setMessage(null);
+
+    if (isDemo) {
+      deleteSandboxMember(id);
+      router.push('/members');
+      return;
+    }
 
     try {
       const res = await fetch(`/api/members/${id}`, { method: 'DELETE' });

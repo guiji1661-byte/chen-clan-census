@@ -4,9 +4,10 @@ import { MapPin, Users } from 'lucide-react';
 import { getSessionFromCookie } from '@/lib/auth/session';
 import { getEffectiveEditableAssignments } from '@/lib/auth/middleware';
 import { prisma } from '@/lib/db/client';
-import { getDemoDashboardData, getDemoStaffRoster, isDemoUser } from '@/lib/demo-data';
+import { DEMO_MEMBERS, getDemoStaffRoster, isDemoUser } from '@/lib/demo-data';
 import { CityProgressChart } from '@/components/city-progress-chart';
 import { MessageBoard } from '@/components/message-board';
+import { DemoDashboardClient } from '@/components/demo-dashboard-client';
 import styles from './page.module.css';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -379,7 +380,7 @@ export default async function DashboardPage() {
         <h1 className={styles.greetingTitle}>你好，{user.displayName}</h1>
         <p className={styles.greetingSubtitle}>
           {isDemo
-            ? '體驗瀏覽總覽（全站顯示模擬示範資料，不含任何真實宗親個資）'
+            ? '體驗練習總覽（可自由演練所有操作，僅存本機瀏覽器，絕不影響真實資料）'
             : role === 'SUPER_ADMIN'
               ? '系統管理員總覽'
               : role === 'ADMIN'
@@ -425,82 +426,69 @@ export default async function DashboardPage() {
         <MessageBoard
           currentUserId={user.id}
           currentUserRole={role}
-          isReadOnly={isDemo}
+          isSandbox={isDemo}
         />
       </div>
     </div>
   );
 }
 
+function buildInitialDemoDashboard() {
+  const byStatus: Record<string, number> = {};
+  const cityMap = new Map<string, { total: number; surveyed: number }>();
+
+  for (const m of DEMO_MEMBERS) {
+    byStatus[m.surveyStatus] = (byStatus[m.surveyStatus] || 0) + 1;
+    const entry = cityMap.get(m.city) || { total: 0, surveyed: 0 };
+    entry.total += 1;
+    if (m.surveyStatus !== 'PENDING') entry.surveyed += 1;
+    cityMap.set(m.city, entry);
+  }
+
+  const totalMembers = DEMO_MEMBERS.length;
+  const pending = byStatus['PENDING'] || 0;
+  const surveyed = totalMembers - pending;
+  const newCount = byStatus['NEW'] || 0;
+
+  return {
+    totalMembers,
+    surveyed,
+    pending,
+    newCount,
+    byCity: Array.from(cityMap.entries()).map(([city, d]) => ({
+      city,
+      total: d.total,
+      surveyed: d.surveyed,
+    })),
+    recentActivity: DEMO_MEMBERS.filter((m) => m.surveyedAt)
+      .toSorted((a, b) => new Date(b.surveyedAt!).getTime() - new Date(a.surveyedAt!).getTime())
+      .slice(0, 10)
+      .map((m) => ({
+        id: m.id,
+        name: m.name,
+        city: m.city,
+        district: m.district,
+        surveyStatus: m.surveyStatus,
+        surveyedAt: m.surveyedAt!,
+        surveyedBy: m.surveyedBy,
+      })),
+    pendingSample: DEMO_MEMBERS.filter((m) => m.surveyStatus === 'PENDING')
+      .slice(0, 5)
+      .map((m) => ({
+        id: m.id,
+        name: m.name,
+        city: m.city,
+        district: m.district,
+      })),
+  };
+}
+
 function DemoDashboard() {
-  const data = getDemoDashboardData();
-
+  const initialData = buildInitialDemoDashboard();
   return (
-    <>
-      <div className={styles.statsGrid}>
-        <div className={styles.statCard}>
-          <span className={styles.statLabel}>示範總筆數</span>
-          <span className={styles.statValuePrimary}>{data.totalMembers.toLocaleString()}</span>
-        </div>
-        <div className={styles.statCard}>
-          <span className={styles.statLabel}>已普查（模擬）</span>
-          <span className={styles.statValueSuccess}>{data.surveyed.toLocaleString()}</span>
-        </div>
-        <div className={styles.statCard}>
-          <span className={styles.statLabel}>未普查（模擬）</span>
-          <span className={styles.statValueWarning}>{data.pending.toLocaleString()}</span>
-        </div>
-        <div className={styles.statCard}>
-          <span className={styles.statLabel}>新增（模擬）</span>
-          <span className={styles.statValueInfo}>{data.newCount.toLocaleString()}</span>
-        </div>
-      </div>
-
-      <div className={styles.section}>
-        <h2 className={styles.sectionTitle}>模擬操作快捷入口</h2>
-        <div className={styles.quickActions}>
-          <Link href="/members" className={styles.quickActionBtn}>
-            <strong>瀏覽模擬宗親名單</strong>
-            <span>{data.totalMembers} 筆虛擬範例</span>
-          </Link>
-          <Link href="/print?mode=route" className={styles.quickActionBtn}>
-            <strong>預覽紙本訪查路線表</strong>
-            <span>大字／特大字列印版面</span>
-          </Link>
-          <Link href="/print" className={styles.quickActionBtn}>
-            <strong>預覽郵寄地址標籤</strong>
-            <span>WL-9226（26 格）</span>
-          </Link>
-          <Link href="/guide" className={styles.quickActionBtn}>
-            <strong>開啟圖文操作說明</strong>
-            <span>完整使用流程教學</span>
-          </Link>
-        </div>
-      </div>
-
+    <DemoDashboardClient initialData={initialData}>
       <StaffAssignmentsSection isDemo={true} />
-
-      <div className={styles.section}>
-        <h2 className={styles.sectionTitle}>各縣市分布與進度（模擬資料）</h2>
-        <CityProgressChart data={data.byCity} />
-      </div>
-
-      <div className={styles.section}>
-        <h2 className={styles.sectionTitle}>最近普查活動（模擬資料）</h2>
-        <ul className={styles.activityList}>
-          {data.recentActivity.map((item) => (
-            <li key={item.id} className={styles.activityItem}>
-              <span className={styles.activityName}>{item.name}</span>
-              <span className={styles.activityDetail}>
-                {STATUS_LABELS[item.surveyStatus] || item.surveyStatus}
-                {item.surveyedBy && ` — ${item.surveyedBy.displayName}`}
-              </span>
-              <span className={styles.activityTime}>{timeAgo(item.surveyedAt)}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </>
+    </DemoDashboardClient>
   );
 }
 

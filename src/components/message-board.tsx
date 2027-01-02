@@ -12,6 +12,14 @@ import {
   Globe,
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { getDemoBoardRecipients } from '@/lib/demo-data';
+import {
+  SANDBOX_EVENT,
+  addSandboxBoardMessage,
+  deleteSandboxBoardMessage,
+  getSandboxBoard,
+  updateSandboxBoardMessage,
+} from '@/lib/demo-sandbox';
 import styles from './message-board.module.css';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -72,6 +80,7 @@ interface MessageBoardProps {
   currentUserId: string;
   currentUserRole: string;
   isReadOnly?: boolean;
+  isSandbox?: boolean;
 }
 
 function formatTimeAgo(iso: string): string {
@@ -90,7 +99,12 @@ function formatTimeAgo(iso: string): string {
   });
 }
 
-export function MessageBoard({ currentUserId, currentUserRole, isReadOnly = false }: MessageBoardProps) {
+export function MessageBoard({
+  currentUserId,
+  currentUserRole,
+  isReadOnly = false,
+  isSandbox = false,
+}: MessageBoardProps) {
   const [messages, setMessages] = useState<BoardMessageItem[]>([]);
   const [recipients, setRecipients] = useState<UserBrief[]>([]);
   const [loading, setLoading] = useState(true);
@@ -104,20 +118,29 @@ export function MessageBoard({ currentUserId, currentUserRole, isReadOnly = fals
   const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<BoardMessageItem | null>(null);
 
-  const canPin = ['SUPER_ADMIN', 'ADMIN', 'CHAIRMAN', 'EDITOR', 'MANAGER'].includes(currentUserRole);
-  const canModerateResolve = ['SUPER_ADMIN', 'ADMIN', 'CHAIRMAN', 'EDITOR', 'MANAGER'].includes(currentUserRole);
-  const isAnyAdmin = currentUserRole === 'SUPER_ADMIN' || currentUserRole === 'ADMIN';
+  const canPin = isSandbox || ['SUPER_ADMIN', 'ADMIN', 'CHAIRMAN', 'EDITOR', 'MANAGER'].includes(currentUserRole);
+  const canModerateResolve = isSandbox || ['SUPER_ADMIN', 'ADMIN', 'CHAIRMAN', 'EDITOR', 'MANAGER'].includes(currentUserRole);
+  const isAnyAdmin = isSandbox || currentUserRole === 'SUPER_ADMIN' || currentUserRole === 'ADMIN';
 
   useEffect(() => {
+    if (isSandbox) {
+      setRecipients(getDemoBoardRecipients());
+      return;
+    }
     if (isReadOnly) return;
     fetch('/api/board/recipients')
       .then((r) => (r.ok ? r.json() : { recipients: [] }))
       .then((data: { recipients?: UserBrief[] }) => setRecipients(data.recipients || []))
       .catch(() => {});
-  }, [isReadOnly]);
+  }, [isReadOnly, isSandbox]);
 
   const fetchMessages = useCallback(async () => {
     setLoading(true);
+    if (isSandbox) {
+      setMessages(getSandboxBoard({ filter }));
+      setLoading(false);
+      return;
+    }
     try {
       const params = new URLSearchParams();
       if (filter === 'TO_ME') params.set('filter', 'toMe');
@@ -134,17 +157,44 @@ export function MessageBoard({ currentUserId, currentUserRole, isReadOnly = fals
     } finally {
       setLoading(false);
     }
-  }, [filter]);
+  }, [filter, isSandbox]);
 
   useEffect(() => {
     fetchMessages();
   }, [fetchMessages]);
+
+  useEffect(() => {
+    if (!isSandbox) return;
+    const sync = () => setMessages(getSandboxBoard({ filter }));
+    window.addEventListener(SANDBOX_EVENT, sync);
+    return () => window.removeEventListener(SANDBOX_EVENT, sync);
+  }, [isSandbox, filter]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
     if (!content.trim()) {
       setFeedback({ type: 'error', text: '請輸入留言內容' });
+      return;
+    }
+
+    if (isSandbox) {
+      const targetUser = recipientId
+        ? recipients.find((u) => u.id === recipientId) || null
+        : null;
+      addSandboxBoardMessage({
+        category,
+        recipient: targetUser,
+        content: content.trim(),
+        pinned: !recipientId && canPin ? pinned : false,
+      });
+      setContent('');
+      setPinned(false);
+      setFeedback({
+        type: 'success',
+        text: recipientId ? '已送出指定留言（本機練習）' : '已張貼公開留言（本機練習）',
+      });
+      setTimeout(() => setFeedback(null), 2500);
       return;
     }
 
@@ -179,6 +229,10 @@ export function MessageBoard({ currentUserId, currentUserRole, isReadOnly = fals
   };
 
   const handleTogglePin = async (msg: BoardMessageItem) => {
+    if (isSandbox) {
+      updateSandboxBoardMessage(msg.id, { pinned: !msg.pinned });
+      return;
+    }
     try {
       const res = await fetch(`/api/board/${msg.id}`, {
         method: 'PATCH',
@@ -192,6 +246,10 @@ export function MessageBoard({ currentUserId, currentUserRole, isReadOnly = fals
   };
 
   const handleToggleResolve = async (msg: BoardMessageItem) => {
+    if (isSandbox) {
+      updateSandboxBoardMessage(msg.id, { resolved: !msg.resolved });
+      return;
+    }
     try {
       const res = await fetch(`/api/board/${msg.id}`, {
         method: 'PATCH',
@@ -208,6 +266,10 @@ export function MessageBoard({ currentUserId, currentUserRole, isReadOnly = fals
     if (!pendingDelete) return;
     const target = pendingDelete;
     setPendingDelete(null);
+    if (isSandbox) {
+      deleteSandboxBoardMessage(target.id);
+      return;
+    }
     try {
       const res = await fetch(`/api/board/${target.id}`, { method: 'DELETE' });
       if (res.ok) {

@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import QRCode from 'qrcode';
 import { ArrowLeft, Printer, Tag, Map as MapIcon, RotateCcw, Info } from 'lucide-react';
+import { SANDBOX_EVENT, getSandboxCities, querySandboxMembers } from '@/lib/demo-sandbox';
 import styles from './page.module.css';
 
 interface PrintMember {
@@ -240,17 +241,35 @@ function PrintPageContent() {
       .finally(() => setMeLoaded(true));
   }, [initialCity, initialScope]);
 
-  const isRestrictedRole = me?.role === 'VOLUNTEER' || me?.role === 'MANAGER';
+  const isDemo = me?.username === 'demo';
+  const isRestrictedRole = !isDemo && (me?.role === 'VOLUNTEER' || me?.role === 'MANAGER');
 
   useEffect(() => {
+    if (!meLoaded) return;
+    if (isDemo) {
+      setCities(getSandboxCities());
+      return;
+    }
     fetch('/api/members/cities')
       .then((r) => r.json())
       .then((data: { cities: CityInfo[] }) => setCities(data.cities || []))
       .catch(() => {});
-  }, []);
+  }, [meLoaded, isDemo]);
 
   const fetchList = useCallback(async () => {
     if (!meLoaded) return;
+    if (isDemo) {
+      const res = querySandboxMembers({
+        city,
+        district: district.trim(),
+        status,
+        sort,
+        limit: 2000,
+      });
+      setMembers(res.members);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -275,11 +294,21 @@ function PrintPageContent() {
     } finally {
       setLoading(false);
     }
-  }, [meLoaded, city, scope, district, status, sort]);
+  }, [meLoaded, isDemo, city, scope, district, status, sort]);
 
   useEffect(() => {
     fetchList();
   }, [fetchList]);
+
+  useEffect(() => {
+    if (!isDemo) return;
+    const sync = () => {
+      setCities(getSandboxCities());
+      fetchList();
+    };
+    window.addEventListener(SANDBOX_EVENT, sync);
+    return () => window.removeEventListener(SANDBOX_EVENT, sync);
+  }, [isDemo, fetchList]);
 
   const filteredMembers = useMemo(() => {
     if (!excludeDuplicates) return members;

@@ -148,10 +148,10 @@ export default function LoginForm({ demoEnabled = true }: { demoEnabled?: boolea
             disabled={busy}
           >
             <Compass size={18} aria-hidden="true" />
-            {demoLoading ? '進入體驗模式…' : '以體驗帳號瀏覽（模擬資料）'}
+            {demoLoading ? '進入練習沙盒…' : '進入普查練習／體驗帳號（模擬資料）'}
           </button>
           <p className={styles.demoHint}>
-            使用獨立模擬假資料展示，不含任何真實宗親個資，僅供唯讀瀏覽
+            免記帳密，可自由實作新增／編修／更新普查狀態／留言，僅存本機絕不影響真實資料
           </p>
         </>
       )}
